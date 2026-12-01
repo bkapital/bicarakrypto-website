@@ -189,7 +189,7 @@ function directionalIndex(candles: Candle[], period: number): { plus: number; mi
   return tr === 0 ? { plus: 0, minus: 0 } : { plus: plus / tr * 100, minus: minus / tr * 100 };
 }
 
-function stochRsi(rsi: number[], period = 14, crossWindow = 3): { k: number; d: number; cross: 'up'|'down'|null } {
+function stochRsi(rsi: number[], period = 14): { k: number; d: number; cross: 'up'|'down'|null } {
   const raw = rsi.map((value, i) => {
     const slice = rsi.slice(Math.max(0, i - period + 1), i + 1).filter(Number.isFinite);
     if (!Number.isFinite(value) || slice.length < period) return NaN;
@@ -202,9 +202,13 @@ function stochRsi(rsi: number[], period = 14, crossWindow = 3): { k: number; d: 
   };
   const kSeries = raw.map((_, i) => smooth(raw, i, 3));
   const dSeries = kSeries.map((_, i) => smooth(kSeries, i, 3));
-  const up = lastCross(kSeries, dSeries, 'up', crossWindow);
-  const down = lastCross(kSeries, dSeries, 'down', crossWindow);
-  return { k: kSeries.at(-1) ?? NaN, d: dSeries.at(-1) ?? NaN, cross: up !== null && (down === null || up <= down) ? 'up' : down !== null ? 'down' : null };
+  // Report the crossover only on the first closed candle after the cross candle.
+  // This prevents the signal from lingering for several candles after the event.
+  const n = kSeries.length;
+  const recent = n >= 3 && [kSeries[n - 3], dSeries[n - 3], kSeries[n - 2], dSeries[n - 2], kSeries[n - 1], dSeries[n - 1]].every(Number.isFinite);
+  const crossedUp = recent && kSeries[n - 3] <= dSeries[n - 3] && kSeries[n - 2] > dSeries[n - 2] && kSeries[n - 1] > dSeries[n - 1];
+  const crossedDown = recent && kSeries[n - 3] >= dSeries[n - 3] && kSeries[n - 2] < dSeries[n - 2] && kSeries[n - 1] < dSeries[n - 1];
+  return { k: kSeries.at(-1) ?? NaN, d: dSeries.at(-1) ?? NaN, cross: crossedUp ? 'up' : crossedDown ? 'down' : null };
 }
 
 function lastLevelCross(values: number[], level: number, maxCandles = 3): 'up'|'down'|null {
@@ -289,7 +293,7 @@ export function calculateIndicators(candles: Candle[], options: { crossWindow?: 
   const macdCross = lastZeroCross(histogram, crossWindow);
 
   const rsi = rsiSeries(closes, 14);
-  const stochastic = stochRsi(rsi, 14, crossWindow);
+  const stochastic = stochRsi(rsi);
   const bands = bollingerSeries(closes, 20, 2);
   const currentBands = bands.at(-1);
   const recentWidths = bands.slice(-120).filter((x): x is BollingerPoint => x !== null && Number.isFinite(x.width)).map(x => x.width).sort((a, b) => a - b);
