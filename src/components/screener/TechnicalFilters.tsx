@@ -153,7 +153,8 @@ const conditionText=(condition:IndicatorCondition,selectedTimeframe:string,field
 };
 export const validateCondition=(condition:IndicatorCondition)=>{
   if(condition.operator==='between'&&Number(condition.value)>=Number(condition.secondValue))return 'The lower value must be less than the upper value.';
-  if(['rsi14','stochRsi','adx14'].includes(condition.field)&&[condition.value,...(condition.operator==='between'?[condition.secondValue]:[])].some(value=>!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100))return 'Values must be between 0 and 100.';
+  const usesNumericOscillatorValue=condition.field==='rsi14'||condition.field==='adx14'||(condition.field==='stochRsi'&&condition.setting!=='cross');
+  if(usesNumericOscillatorValue&&[condition.value,...(condition.operator==='between'?[condition.secondValue]:[])].some(value=>!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100))return 'Values must be between 0 and 100.';
   if(condition.field==='takerBuyRatio'&&(!Number.isFinite(Number(condition.value))||Number(condition.value)<0||Number(condition.value)>100))return 'Taker buy ratio must be between 0 and 100%.';
   if(['rvol','longShortRatio','quoteVolume','consecutiveCandles'].includes(condition.field)&&Number(condition.value)<=0)return 'Value must be greater than zero.';
   return '';
