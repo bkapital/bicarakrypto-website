@@ -11,7 +11,7 @@ export interface StudentRecord {
   leaderboard_opt_in: boolean;
 }
 
-export type PortalTab = 'kandungan' | 'leaderboard' | 'akaun';
+export type PortalTab = 'kandungan' | 'leaderboard' | 'akaun' | 'jurnal';
 
 export type MediaItem =
   | { type: 'image'; path: string }

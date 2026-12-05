@@ -8,12 +8,14 @@ import { PortalLoginCard } from '../components/portal/PortalLoginCard';
 import { PortalContentTab } from '../components/portal/PortalContentTab';
 import { PortalLeaderboardTab } from '../components/portal/PortalLeaderboardTab';
 import { PortalAccountTab } from '../components/portal/PortalAccountTab';
+import { PortalKitaJournalTab } from '../components/portal/PortalKitaJournalTab';
 import { LogOut, MessageCircle, ShieldAlert } from 'lucide-react';
 
 function readTabFromHash(hasKita: boolean): PortalTab {
   if (typeof window === 'undefined') return 'kandungan';
   const raw = window.location.hash.replace(/^#/, '').toLowerCase();
   if (raw === 'akaun') return 'akaun';
+  if (raw === 'jurnal' && hasKita) return 'jurnal';
   if (raw === 'leaderboard' && hasKita) return 'leaderboard';
   return 'kandungan';
 }
@@ -277,17 +279,22 @@ export const PortalPage: React.FC = () => {
   const tabs: Array<{ id: PortalTab; label: string }> = [
     { id: 'kandungan', label: 'Kandungan' },
     ...(student.has_kita
-      ? [{ id: 'leaderboard' as PortalTab, label: 'Leaderboard' }]
+      ? [
+          { id: 'jurnal' as PortalTab, label: 'Trading Journal' },
+          { id: 'leaderboard' as PortalTab, label: 'Leaderboard' },
+        ]
       : []),
     { id: 'akaun', label: 'Akaun Saya' },
   ];
 
   const resolvedTab: PortalTab =
-    activeTab === 'leaderboard' && !student.has_kita ? 'kandungan' : activeTab;
+    (activeTab === 'leaderboard' || activeTab === 'jurnal') && !student.has_kita
+      ? 'kandungan'
+      : activeTab;
 
   return (
     <section className="py-8 sm:py-12 pb-24">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className={`${resolvedTab === 'jurnal' ? 'max-w-[1600px]' : 'max-w-4xl'} mx-auto px-4 sm:px-6 lg:px-8 space-y-6`}>
         {/* Top bar inside portal */}
         <div className="rounded-[20px] bg-[#0B1430] border border-white/[0.08] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
@@ -352,6 +359,12 @@ export const PortalPage: React.FC = () => {
             <PortalAccountTab
               student={student}
               onStudentUpdated={handleStudentUpdated}
+            />
+          )}
+          {resolvedTab === 'jurnal' && student.has_kita && (
+            <PortalKitaJournalTab
+              student={student}
+              onGoToAccount={() => handleSelectTab('akaun')}
             />
           )}
         </div>
