@@ -291,7 +291,7 @@ const L={
   storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan gunakan “Muat turun backup” selalu.',
   setupFirst:'Mula di sini: isi <b>Tetapan</b> (gaya trading, tarikh mula, baki permulaan) dan tekan <b>Simpan tetapan</b>.',goSettings:'Pergi ke Tetapan',
   latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',
-  jHelp:'Isi kotak kuning sahaja. Tidak trade? Biarkan baki penutup kosong: dikira <b>Rehat</b> selepas tempoh tamat. Sasaran % dan risiko % diambil dari Tetapan; tukar di Tetapan dan data lepas kekal. Tempoh akan datang dikunci.',
+  jHelp:'Isi kotak kuning sahaja. Tidak trade? Biarkan baki penutup kosong: dikira <b>Rehat</b> selepas tempoh tamat. Sasaran % dan risiko % diambil dari Tetapan; tukar di Tetapan dan data lepas kekal. Tempoh akan datang dikunci kecuali nilai akaun penutup.',
   jump:'Lompat ke tempoh semasa',vLabel:'Paparan',vSimple:'Ringkas',vAdv:'Lanjutan',showYear:'Tunjuk setahun penuh',hideFuture:'Sembunyi tempoh akan datang',balVsGoal:'Baki semasa vs sasaran akaun',balGoalSub:(b,g)=>`Baki ${b} · Sasaran ${g} USDT`,
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
   slLabel:'Stop loss (% dari harga masuk)',slHint:'Tetapkan dulu sebelum pilih coin',tpLabel:'Take profit (% dari harga masuk)',tpHint:'Auto: stop loss × reward',
@@ -348,7 +348,7 @@ const L={
   storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and use “Download backup” often.',
   setupFirst:'Start here: fill in <b>Settings</b> (trading style, start date, starting balance) and press <b>Save settings</b>.',goSettings:'Go to Settings',
   latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',
-  jHelp:'Fill in the yellow boxes only. Didn’t trade? Leave the closing balance empty: it counts as <b>Rest</b> once the period ends. Target % and risk % come from Settings; change them there and past data stays the same. Future periods are locked.',
+  jHelp:'Fill in the yellow boxes only. Didn’t trade? Leave the closing balance empty: it counts as <b>Rest</b> once the period ends. Target % and risk % come from Settings; change them there and past data stays the same. Future periods are locked except for Closing account value.',
   jump:'Jump to current period',vLabel:'View',vSimple:'Simple',vAdv:'Advanced',showYear:'Show full year',hideFuture:'Hide future periods',balVsGoal:'Current balance vs account goal',balGoalSub:(b,g)=>`Balance ${b} · Goal ${g} USDT`,
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
   slLabel:'Stop loss (% from entry price)',slHint:'Set this first, before choosing a coin',tpLabel:'Take profit (% from entry price)',tpHint:'Auto: stop loss × reward',
@@ -473,13 +473,14 @@ function compute(){
     const future=t>now, cur=t<=now&&now<t+stp*DAY, ended=t+stp*DAY<=now;
     const G=e.tgt!=null?e.tgt:(prev?prev.G:baseTgt());
     const H=e.risk!=null?e.risk:(prev?prev.H:st.risk);
-    const I=!prev?st.bal0:(prev.close!=null?prev.close:prev.I);
-    const inn=future?0:(e.in||0), out=future?0:(e.out||0), close=(!future&&e.close!=null)?e.close:null;
-    const J=close==null?null:close-I-inn+out;
-    const base=I+inn, K=close==null||base===0?null:J/base;
-    const Lt=(close!=null||cur)?base*G:null;
+    const I=!prev?st.bal0:(prev.close!=null?prev.close:null);
+    const inn=future?0:(e.in||0), out=future?0:(e.out||0), close=e.close!=null?e.close:null;
+    const J=close==null||I==null?null:close-I-inn+out;
+    const base=I==null?null:I+inn, K=J==null||base===0?null:J/base;
+    const Lt=(close!=null||cur)&&base!=null?base*G:null;
+    const N=J==null||Lt==null?null:J-Lt;
     let M='';
-    if(close==null){M=ended?'Rehat':''}else if(K>=G)M='Sasaran tercapai';else if(K>=G/2)M='Hampir capai';else if(K>0)M='Untung';else if(K>=-G)M='Rugi terkawal';else M='Muhasabah';
+    if(J==null){M=close==null&&ended?'Rehat':''}else if(K>=G)M='Sasaran tercapai';else if(K>=G/2)M='Hampir capai';else if(K>0)M='Untung';else if(K>=-G)M='Rugi terkawal';else M='Muhasabah';
     const O=((prev?prev.O:st.bal0)+inn-out)*((close==null&&ended)?1:1+G);
     netIn+=inn-out; const X=O-(st.bal0+netIn);
     if(J!=null)cum+=J;
@@ -488,7 +489,7 @@ function compute(){
     const R=P==null?null:P-peak, Sdd=P==null||maxClose===0?null:R/maxClose;
     const U=M==='Sasaran tercapai'?(prev?prev.U:0)+1:(M===''||M==='Rehat'?(prev?prev.U:0):0);
     const V=close==null?(prev?prev.V:0):(J<0?(prev?prev.V:0)+1:0);
-    const row={i,k,t,future,cur,ended,e,G,H,I,inn,out,close,J,K,L:Lt,M,N:close==null?null:J-Lt,O,X,P,R,Sdd,T:future?null:I*H,U,V,warn:!future&&H>G};
+    const row={i,k,t,future,cur,ended,e,G,H,I,inn,out,close,J,K,L:Lt,M,N,O,X,P,R,Sdd,T:I==null?null:I*H,U,V,warn:!future&&H>G};
     rows.push(row); prev=row;
   }
   return rows;
@@ -603,7 +604,7 @@ function renderJournal(rows){
     <td class="${e.risk!=null?'ovr-c':''}">${pct(r.H)}${r.warn?' <span class="inline-warn">⚠</span>':''}</td>
     <td><input ${dis} data-k="${r.k}" data-f="in" value="${r.future?'':v(e.in)}" aria-label="${hd[3]}"></td>
     <td><input ${dis} data-k="${r.k}" data-f="out" value="${r.future?'':v(e.out)}" aria-label="${hd[4]}"></td>
-    <td><input ${dis} data-k="${r.k}" data-f="close" value="${r.future?'':v(e.close)}" aria-label="${hd[5]}"></td>
+    <td><input data-k="${r.k}" data-f="close" value="${v(e.close)}" aria-label="${hd[5]}"></td>
     <td>${fmt(r.I)}</td><td class="${sgn(r.J)}">${r.J==null?'':(r.J>0?'+':'')+fmt(r.J)}</td><td class="${sgn(r.K)}">${r.K==null?'':pct(r.K)}</td>
     <td>${r.L==null?'':fmt(r.L)}</td><td class="c">${chip(r.M)}</td><td class="${sgn(r.N)}">${r.N==null?'':(r.N>0?'+':'')+fmt(r.N)}</td>
     <td>${fmt(r.O)}</td><td>${fmt(r.X)}</td><td class="${r.Sdd<0?'neg':''}">${r.Sdd==null?'':pct(r.Sdd)}</td><td>${r.T==null?'':fmt(r.T)}</td>
@@ -655,7 +656,7 @@ $('jTable').addEventListener('change',ev=>{
   const inp=ev.target; if(!inp.dataset||!inp.dataset.k)return;
   const k=inp.dataset.k,f=inp.dataset.f,E=ENT(),e=Object.assign({},E[k]||{});
   const rows=compute(), i=rows.findIndex(x=>x.k===k), r=rows[i], prev=rows[i-1];
-  if(!r||r.future){toast(T('t_future'));render();return}
+  if(!r||(r.future&&f!=='close')){toast(T('t_future'));render();return}
   if(f==='note'){e.note=inp.value.slice(0,300)}
   else{
     const n=num(inp.value);
