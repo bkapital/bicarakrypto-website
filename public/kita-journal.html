@@ -604,7 +604,7 @@ function renderJournal(rows){
     <td><input ${dis} data-k="${r.k}" data-f="in" value="${r.future?'':v(e.in)}" aria-label="${hd[3]}"></td>
     <td><input ${dis} data-k="${r.k}" data-f="out" value="${r.future?'':v(e.out)}" aria-label="${hd[4]}"></td>
     <td><input ${dis} data-k="${r.k}" data-f="close" value="${r.future?'':v(e.close)}" aria-label="${hd[5]}"></td>
-    <td>${r.future?'':fmt(r.I)}</td><td class="${sgn(r.J)}">${r.J==null?'':(r.J>0?'+':'')+fmt(r.J)}</td><td class="${sgn(r.K)}">${r.K==null?'':pct(r.K)}</td>
+    <td>${fmt(r.I)}</td><td class="${sgn(r.J)}">${r.J==null?'':(r.J>0?'+':'')+fmt(r.J)}</td><td class="${sgn(r.K)}">${r.K==null?'':pct(r.K)}</td>
     <td>${r.L==null?'':fmt(r.L)}</td><td class="c">${chip(r.M)}</td><td class="${sgn(r.N)}">${r.N==null?'':(r.N>0?'+':'')+fmt(r.N)}</td>
     <td>${fmt(r.O)}</td><td>${fmt(r.X)}</td><td class="${r.Sdd<0?'neg':''}">${r.Sdd==null?'':pct(r.Sdd)}</td><td>${r.T==null?'':fmt(r.T)}</td>
     <td><input ${dis} class="note" data-k="${r.k}" data-f="note" value="${esc(e.note||'')}" placeholder="${r.future?'':T('optional')}" aria-label="${hd[16]}"></td>`.split(/(?=<td)/);
