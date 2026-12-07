@@ -31,6 +31,8 @@ nav.tabs button{flex:0 0 auto;border:0;background:transparent;padding:9px 16px;b
 nav.tabs button.on{background:var(--mint);color:#04122B}
 .gate-day{border:0;background:transparent;padding:0;color:var(--mint);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gate-detail{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:13px;line-height:1.6}
+.gate-txn-table{min-width:650px;margin-top:10px}
+.gate-txn-table th,.gate-txn-table td{text-align:left}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
 .card h3{font-size:15px;margin-bottom:12px}
 .grid{display:grid;gap:14px}
@@ -619,8 +621,8 @@ function renderGatePanel(){
   const panel=$('gateSyncPanel'); if(!panel)return;
   const title=LANG==='en'?'Gate data for this journal':'Data Gate untuk jurnal ini';
   const note=LANG==='en'
-    ? 'Partner data is refreshed daily. Blank fields mean Gate has not returned that value.'
-    : 'Data partner dikemas kini setiap hari. Ruang kosong bermaksud Gate tidak memulangkan nilai tersebut.';
+    ? 'Partner data is checked every 5 minutes. Gate may publish records later.'
+    : 'Data partner diperiksa setiap 5 minit. Gate mungkin memaparkan rekod kemudian.';
   const status=gateAccountVerified?(LANG==='en'?'UID verified':'UID disahkan'):(gateAccountStatus==='not_connected'?(LANG==='en'?'Gate UID not connected':'UID Gate belum disambungkan'):((LANG==='en'?'UID status: ':'Status UID: ')+gateAccountStatus));
   const volumeKey=FUT()?'volume_futures':'volume_spot';
   const volumeLabel=FUT()?(LANG==='en'?'Futures volume':'Volum futures'):(LANG==='en'?'Spot volume':'Volum spot');
@@ -628,7 +630,14 @@ function renderGatePanel(){
   const activity=r=>r.traded===true?(LANG==='en'?'Reported':'Dilaporkan'):r.traded===false?(LANG==='en'?'No activity reported':'Tiada aktiviti dilaporkan'):'—';
   const body=rows.length?rows.map(r=>`<tr><td><button type="button" class="gate-day" data-gate-day="${esc(r.day)}">${esc(r.day)}</button></td><td>${gateValue(r[volumeKey])}</td><td>${gateValue(r.fee_paid)}</td><td>${gateValue(r.deposit_usdt)}</td><td>${gateValue(r.withdraw_usdt)}</td><td>${gateValue(r.balance_usdt)}</td><td>${activity(r)}</td></tr>`).join(''):`<tr><td colspan="7" class="muted">${LANG==='en'?'No daily Gate records returned yet.':'Belum ada rekod harian Gate.'}</td></tr>`;
   const selected=rows.find(r=>r.day===selectedGateDay);
-  const detail=selected?`<div class="gate-detail"><b>${esc(selected.day)}</b> · ${volumeLabel}: ${gateValue(selected[volumeKey])} · ${LANG==='en'?'Fees':'Yuran'}: ${gateValue(selected.fee_paid)}<br><span class="muted">${LANG==='en'?'This affiliate feed contains daily totals, not coin-by-coin fills.':'Feed affiliate ini mengandungi jumlah harian, bukan rekod dagangan setiap syiling.'}</span></div>`:'';
+  const expectedSource=FUT()?'futures':'spot';
+  const transactions=selected&&Array.isArray(selected.raw?.transactions)?selected.raw.transactions.filter(t=>String(t.source||'').toLowerCase().includes(expectedSource)):[];
+  const txTime=value=>{const timestamp=Number(value);return Number.isFinite(timestamp)?new Date(timestamp>1e12?timestamp:timestamp*1000).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kuala_Lumpur'}):'—'};
+  const txAmount=(value,asset)=>value==null||value===''?'—':`${String(value)}${asset?` ${String(asset)}`:''}`;
+  const txBody=transactions.map(t=>`<tr><td>${txTime(t.transaction_time)}</td><td>${esc(String(t.currency_pair||'—').replace(/_/g,'/'))}</td><td>${esc(t.source||'—')}</td><td>${esc(txAmount(t.amount,t.amount_asset))}</td><td>${esc(txAmount(t.fee,t.fee_asset))}</td></tr>`).join('');
+  const totalTransactionCount=Number(selected?.raw?.rowCount??transactions.length);
+  const detailsNotice=selected?.raw?.detailsTruncated?(LANG==='en'?'Showing the first 1,000 records.':'Memaparkan 1,000 rekod pertama.'):'';
+  const detail=selected?`<div class="gate-detail"><b>${esc(selected.day)}</b> · ${volumeLabel}: ${gateValue(selected[volumeKey])} · ${LANG==='en'?'Fees':'Yuran'}: ${gateValue(selected.fee_paid)}<div style="margin-top:10px;font-weight:700">${LANG==='en'?'Gate partner transaction records':'Rekod transaksi rakan kongsi Gate'} (${transactions.length})</div>${transactions.length?`<div class="tbl-wrap"><table class="gate-txn-table"><thead><tr><th>${LANG==='en'?'Time (MYT)':'Masa (MYT)'}</th><th>${LANG==='en'?'Pair':'Pasangan'}</th><th>${LANG==='en'?'Market':'Pasaran'}</th><th>${LANG==='en'?'Amount':'Jumlah'}</th><th>${LANG==='en'?'Fee':'Yuran'}</th></tr></thead><tbody>${txBody}</tbody></table></div>`:`<div class="small muted" style="margin-top:4px">${LANG==='en'?(totalTransactionCount?'Transaction details are not stored for this older record yet.':'No transaction records returned for this date.'):(totalTransactionCount?'Butiran transaksi belum disimpan untuk rekod lama ini.':'Tiada rekod transaksi untuk tarikh ini.')}</div>`}${detailsNotice?`<div class="small muted" style="margin-top:6px">${detailsNotice}</div>`:''}<div class="small muted" style="margin-top:8px">${LANG==='en'?'Gate does not provide buy/sell direction in this partner feed. Amounts and fees are shown in the assets returned by Gate.':'Feed rakan kongsi Gate tidak menyediakan arah beli/jual. Jumlah dan yuran dipaparkan dalam aset yang dipulangkan oleh Gate.'}</div></div>`:'';
   panel.innerHTML=`<div class="sec-title"><div><h3 style="margin:0">${title}</h3><div class="small muted" style="margin-top:4px">${note}</div></div><span class="pill"><b>${esc(status)}</b></span></div><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>${LANG==='en'?'Date':'Tarikh'}</th><th>${volumeLabel}</th><th>${LANG==='en'?'Fees':'Yuran'}</th><th>${LANG==='en'?'Deposit':'Deposit'}</th><th>${LANG==='en'?'Withdrawal':'Pengeluaran'}</th><th>${FUT()?(LANG==='en'?'Closing equity':'Ekuiti penutup'):(LANG==='en'?'Closing value':'Nilai penutup')}</th><th>${LANG==='en'?'Trade activity':'Aktiviti dagangan'}</th></tr></thead><tbody>${body}</tbody></table></div>${detail}`;
 }
 $('gateSyncPanel').addEventListener('click',ev=>{const button=ev.target.closest('[data-gate-day]');if(!button)return;selectedGateDay=button.dataset.gateDay||'';renderGatePanel()});

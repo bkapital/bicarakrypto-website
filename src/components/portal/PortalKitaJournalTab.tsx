@@ -12,7 +12,18 @@ type GateDailyRow = {
   volume_futures: number | string | null;
   fee_paid: number | string | null;
   traded: boolean | null;
+  raw: { rowCount?: number; transactions?: GateTransaction[] } | null;
   updated_at: string;
+};
+
+type GateTransaction = {
+  transaction_time: number | null;
+  currency_pair: string;
+  source: string;
+  amount: string | null;
+  amount_asset: string;
+  fee: string | null;
+  fee_asset: string;
 };
 
 type GateAccount = { account_ref: string; status: string; verified: boolean };
@@ -51,7 +62,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, onGoToAccount }
 
       const { data: daily, error: dailyError } = await supabase
         .from('exchange_daily')
-        .select('day, balance_usdt, deposit_usdt, withdraw_usdt, volume_spot, volume_futures, fee_paid, traded, updated_at')
+        .select('day, balance_usdt, deposit_usdt, withdraw_usdt, volume_spot, volume_futures, fee_paid, traded, raw, updated_at')
         .eq('platform', 'gateio')
         .eq('account_ref', gateAccount.account_ref)
         .order('day', { ascending: true })
@@ -99,7 +110,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, onGoToAccount }
         <div>
           <h2 className="text-base sm:text-lg font-bold text-white">Gate data</h2>
           <p className="mt-1 text-xs sm:text-sm text-white/60">
-            Ringkasan partner Gate dimuatkan secara automatik apabila tersedia. Data ini dikemas kini harian.
+            Ringkasan partner Gate diperiksa setiap 5 minit. Gate mungkin memaparkan rekod dengan kelewatan.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -145,7 +156,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, onGoToAccount }
       </div>
 
       <p className="text-xs leading-relaxed text-white/45">
-        Gate feed currently provides daily aggregate fields only; it does not include the coin-by-coin fills needed for a trade detail view. Blank values mean Gate has not supplied that field. Journal entries and settings are saved in this browser.
+        Gate partner data is checked every 5 minutes for the current Malaysia day. Click a date to view returned pair, market, amount, and fee records. Gate does not provide buy/sell direction in this feed. Journal entries and settings are saved in this browser.
       </p>
     </div>
   );

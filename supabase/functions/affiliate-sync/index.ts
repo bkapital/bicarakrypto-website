@@ -24,13 +24,22 @@ async function activity(platform:Platform,uid:string,day:string){
   if(platform==="gateio"){
     const list:any[]=[];
     for(let page=1;page<=100;page++){
-      const data=await request(platform,"/api/v4/rebate/partner/transaction_history","GET",undefined,{user_id:uid,from:range.from,to:range.to,limit:"1000",page:String(page)});
+      const data=await request(platform,"/api/v4/rebate/partner/transaction_history","GET",undefined,{user_id:uid,from:range.from,to:range.to,limit:"1000",offset:String((page-1)*1000)});
       const pageRows=rows(data); list.push(...pageRows); if(pageRows.length<1000)break;
     }
     const pick=(x:any)=>String(x.source??x.market??"").toLowerCase();
     const spot=list.filter(x=>pick(x).includes("spot")), fut=list.filter(x=>/futures|contract|perp/i.test(pick(x)));
     const volumeKeys=["amount","volume","deal_amount","trade_amount"], feeKeys=["fee","fee_paid","commission"];
-    return {deposit_usdt:null,withdraw_usdt:null,volume_spot:sum(spot,volumeKeys),volume_futures:sum(fut,volumeKeys),fee_paid:sum(list,feeKeys),traded:list.length?((sum(list,volumeKeys)??0)>0):null,raw:{rowCount:list.length}};
+    const transactions=list.slice(0,1000).map(x=>({
+      transaction_time:asNum(x.transaction_time),
+      currency_pair:String(x.currency_pair??"").slice(0,40),
+      source:String(x.source??"").slice(0,20),
+      amount:x.amount==null?null:String(x.amount).slice(0,80),
+      amount_asset:String(x.amount_asset??"").slice(0,20),
+      fee:x.fee==null?null:String(x.fee).slice(0,80),
+      fee_asset:String(x.fee_asset??"").slice(0,20),
+    }));
+    return {deposit_usdt:null,withdraw_usdt:null,volume_spot:sum(spot,volumeKeys),volume_futures:sum(fut,volumeKeys),fee_paid:sum(list,feeKeys),traded:list.length?((sum(list,volumeKeys)??0)>0):null,raw:{rowCount:list.length,transactions,detailsTruncated:list.length>transactions.length}};
   }
   const data=await request(platform,"/api/v3/rebate/affiliate/referral","GET",undefined,{uid,startTime:range.from,endTime:range.to});
   const list=rows(data), item=list[0]??data?.data??{};
@@ -57,13 +66,15 @@ Deno.serve(async req=>{
   if(req.method!=="POST")return json({error:"POST required"},405);
   if(!env("AFFILIATE_CRON_SECRET")||req.headers.get("x-cron-secret")!==env("AFFILIATE_CRON_SECRET"))return json({error:"Unauthorized"},401);
   const url=new URL(req.url), mode=url.searchParams.get("mode")??"activity", body=await req.json().catch(()=>({}));
+  const requestedPlatform=url.searchParams.get("platform") as Platform|null;
+  if(requestedPlatform&&!supported.includes(requestedPlatform))return json({error:"Unsupported platform"},400);
   const from=String(body.from??""), to=String(body.to??from), yesterday=malaysiaYesterday();
   if((body.backfill===true||from)&&(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to))return json({error:"Use valid from/to dates in YYYY-MM-DD"},400);
   try{
     const days:string[]=[];const first=from||yesterday,last=to||yesterday;
     for(let d=new Date(`${first}T00:00:00Z`),end=new Date(`${last}T00:00:00Z`);d<=end;d.setUTCDate(d.getUTCDate()+1))days.push(d.toISOString().slice(0,10));
     if(days.length>90)return json({error:"Backfill is limited to 90 days per request"},400);
-    const platforms=mode==="balance"?["bitget" as Platform]:supported;
+    const platforms=mode==="balance"?["bitget" as Platform]:(requestedPlatform?[requestedPlatform]:supported);
     const result:any[]=[];
     for(const platform of platforms){
       if(!hasApi(platform)){await log(platform,true,"skipped: no key");result.push({platform,status:"skipped: no key"});continue;}
