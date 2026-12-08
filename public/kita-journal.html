@@ -617,28 +617,43 @@ function renderJournal(rows){
   $('bFuture').classList.toggle('hide',!SIMPLE()); $('bFuture').textContent=SHOWFUT?T('hideFuture'):T('showYear');
 }
 function gateValue(value){return value==null||value===''?'—':fmt(Number(value))}
+function gateText(value){return esc(value==null||value===''?'—':String(value))}
+function gateCapabilityLabel(c){
+  if(!c)return LANG==='en'?'Not checked':'Belum diperiksa';
+  if(c.ok)return LANG==='en'?'Available':'Tersedia';
+  if(c.code==='403')return LANG==='en'?'Read-only permission missing':'Kebenaran baca sahaja tiada';
+  return LANG==='en'?'Unavailable':'Tidak tersedia';
+}
 function renderGatePanel(){
-  const panel=$('gateSyncPanel'); if(!panel)return;
+  const panel=$('gateSyncPanel');if(!panel)return;
   const title=LANG==='en'?'Gate data for this journal':'Data Gate untuk jurnal ini';
-  const note=LANG==='en'
-    ? 'Partner data is checked every 5 minutes. Gate may publish records later.'
-    : 'Data partner diperiksa setiap 5 minit. Gate mungkin memaparkan rekod kemudian.';
+  const note=LANG==='en'?'Partner and personal account data are checked every 5 minutes. Personal data uses your read-only API key.':'Data partner dan akaun peribadi diperiksa setiap 5 minit. Data peribadi menggunakan API key baca sahaja anda.';
   const status=gateAccountVerified?(LANG==='en'?'UID verified':'UID disahkan'):(gateAccountStatus==='not_connected'?(LANG==='en'?'Gate UID not connected':'UID Gate belum disambungkan'):((LANG==='en'?'UID status: ':'Status UID: ')+gateAccountStatus));
-  const volumeKey=FUT()?'volume_futures':'volume_spot';
-  const volumeLabel=FUT()?(LANG==='en'?'Futures volume':'Volum futures'):(LANG==='en'?'Spot volume':'Volum spot');
-  const rows=[...gateRows].sort((a,b)=>String(b.day).localeCompare(String(a.day)));
-  const activity=r=>r.traded===true?(LANG==='en'?'Reported':'Dilaporkan'):r.traded===false?(LANG==='en'?'No activity reported':'Tiada aktiviti dilaporkan'):'—';
-  const body=rows.length?rows.map(r=>`<tr><td><button type="button" class="gate-day" data-gate-day="${esc(r.day)}">${esc(r.day)}</button></td><td>${gateValue(r[volumeKey])}</td><td>${gateValue(r.fee_paid)}</td><td>${gateValue(r.deposit_usdt)}</td><td>${gateValue(r.withdraw_usdt)}</td><td>${gateValue(r.balance_usdt)}</td><td>${activity(r)}</td></tr>`).join(''):`<tr><td colspan="7" class="muted">${LANG==='en'?'No daily Gate records returned yet.':'Belum ada rekod harian Gate.'}</td></tr>`;
+  const futures=FUT(),volumeKey=futures?'volume_futures':'volume_spot';
+  const volumeLabel=futures?(LANG==='en'?'Futures volume':'Volum futures'):(LANG==='en'?'Spot volume':'Volum spot');
+  const priv=r=>r.raw&&r.raw.private?r.raw.private:{};
+  const rows=gateRows.slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)));
+  const fillsFor=r=>{const a=futures?priv(r).futuresTrades:priv(r).spotTrades;return Array.isArray(a)?a:[]};
+  const volumeFor=r=>(futures?priv(r).volumeFuturesUsdt:priv(r).volumeSpotUsdt)??r[volumeKey];
+  const feeFor=r=>(futures?priv(r).feesFuturesUsdt:priv(r).feesSpotUsdt)??r.fee_paid;
+  const balanceFor=r=>(futures?priv(r).balanceFuturesUsdt:priv(r).balanceSpotUsdt)??r.balance_usdt;
+  const activity=r=>fillsFor(r).length?(LANG==='en'?fillsFor(r).length+' fills':fillsFor(r).length+' isian'):r.traded===true?(LANG==='en'?'Reported':'Dilaporkan'):r.traded===false?(LANG==='en'?'No activity reported':'Tiada aktiviti dilaporkan'):'—';
+  const body=rows.length?rows.map(r=>'<tr><td><button type="button" class="gate-day" data-gate-day="'+esc(r.day)+'">'+esc(r.day)+'</button></td><td>'+gateValue(volumeFor(r))+'</td><td>'+gateValue(feeFor(r))+'</td><td>'+gateValue(r.deposit_usdt??priv(r).depositUsdt)+'</td><td>'+gateValue(r.withdraw_usdt??priv(r).withdrawalUsdt)+'</td><td>'+gateValue(balanceFor(r))+'</td><td>'+activity(r)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">'+(LANG==='en'?'No daily Gate records returned yet.':'Belum ada rekod harian Gate.')+'</td></tr>';
   const selected=rows.find(r=>r.day===selectedGateDay);
-  const expectedSource=FUT()?'futures':'spot';
-  const transactions=selected&&Array.isArray(selected.raw?.transactions)?selected.raw.transactions.filter(t=>String(t.source||'').toLowerCase().includes(expectedSource)):[];
-  const txTime=value=>{const timestamp=Number(value);return Number.isFinite(timestamp)?new Date(timestamp>1e12?timestamp:timestamp*1000).toLocaleTimeString('en-MY',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kuala_Lumpur'}):'—'};
-  const txAmount=(value,asset)=>value==null||value===''?'—':`${String(value)}${asset?` ${String(asset)}`:''}`;
-  const txBody=transactions.map(t=>`<tr><td>${txTime(t.transaction_time)}</td><td>${esc(String(t.currency_pair||'—').replace(/_/g,'/'))}</td><td>${esc(t.source||'—')}</td><td>${esc(txAmount(t.amount,t.amount_asset))}</td><td>${esc(txAmount(t.fee,t.fee_asset))}</td></tr>`).join('');
-  const totalTransactionCount=Number(selected?.raw?.rowCount??transactions.length);
-  const detailsNotice=selected?.raw?.detailsTruncated?(LANG==='en'?'Showing the first 1,000 records.':'Memaparkan 1,000 rekod pertama.'):'';
-  const detail=selected?`<div class="gate-detail"><b>${esc(selected.day)}</b> · ${volumeLabel}: ${gateValue(selected[volumeKey])} · ${LANG==='en'?'Fees':'Yuran'}: ${gateValue(selected.fee_paid)}<div style="margin-top:10px;font-weight:700">${LANG==='en'?'Gate partner transaction records':'Rekod transaksi rakan kongsi Gate'} (${transactions.length})</div>${transactions.length?`<div class="tbl-wrap"><table class="gate-txn-table"><thead><tr><th>${LANG==='en'?'Time (MYT)':'Masa (MYT)'}</th><th>${LANG==='en'?'Pair':'Pasangan'}</th><th>${LANG==='en'?'Market':'Pasaran'}</th><th>${LANG==='en'?'Amount':'Jumlah'}</th><th>${LANG==='en'?'Fee':'Yuran'}</th></tr></thead><tbody>${txBody}</tbody></table></div>`:`<div class="small muted" style="margin-top:4px">${LANG==='en'?(totalTransactionCount?'Transaction details are not stored for this older record yet.':'No transaction records returned for this date.'):(totalTransactionCount?'Butiran transaksi belum disimpan untuk rekod lama ini.':'Tiada rekod transaksi untuk tarikh ini.')}</div>`}${detailsNotice?`<div class="small muted" style="margin-top:6px">${detailsNotice}</div>`:''}<div class="small muted" style="margin-top:8px">${LANG==='en'?'Gate does not provide buy/sell direction in this partner feed. Amounts and fees are shown in the assets returned by Gate.':'Feed rakan kongsi Gate tidak menyediakan arah beli/jual. Jumlah dan yuran dipaparkan dalam aset yang dipulangkan oleh Gate.'}</div></div>`:'';
-  panel.innerHTML=`<div class="sec-title"><div><h3 style="margin:0">${title}</h3><div class="small muted" style="margin-top:4px">${note}</div></div><span class="pill"><b>${esc(status)}</b></span></div><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>${LANG==='en'?'Date':'Tarikh'}</th><th>${volumeLabel}</th><th>${LANG==='en'?'Fees':'Yuran'}</th><th>${LANG==='en'?'Deposit':'Deposit'}</th><th>${LANG==='en'?'Withdrawal':'Pengeluaran'}</th><th>${FUT()?(LANG==='en'?'Closing equity':'Ekuiti penutup'):(LANG==='en'?'Closing value':'Nilai penutup')}</th><th>${LANG==='en'?'Trade activity':'Aktiviti dagangan'}</th></tr></thead><tbody>${body}</tbody></table></div>${detail}`;
+  const time=value=>{const n=Number(value);if(!Number.isFinite(n))return '—';const d=new Date(n>1e12?n:n*1000);return Number.isNaN(d.getTime())?'—':d.toLocaleString(LANG==='en'?'en-MY':'ms-MY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kuala_Lumpur'})};
+  const fills=selected?fillsFor(selected):[],caps=selected?(priv(selected).capabilities||{}):{};
+  const fillRows=fills.map(t=>{
+    if(futures)return '<tr><td>'+time(t.time)+'</td><td>'+gateText(t.pair)+'</td><td>'+gateText(t.side)+'</td><td>'+gateText(t.size)+'</td><td>'+gateText(t.closeSize)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.fee)+'</td><td>'+gateText(t.role)+'</td></tr>';
+    return '<tr><td>'+time(t.time)+'</td><td>'+gateText(String(t.pair||'').replace(/_/g,'/'))+'</td><td>'+gateText(String(t.side||'').toUpperCase())+'</td><td>'+gateText(t.amount)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.quoteAmount)+'</td><td>'+gateText(t.fee)+' '+gateText(t.feeAsset)+'</td></tr>';
+  }).join('');
+  const cash=[];
+  for(const [kind,items] of [['Deposit',priv(selected||{}).deposits||[]],['Withdrawal',priv(selected||{}).withdrawals||[]]])for(const x of items)cash.push({kind,...x});
+  const cashHtml=cash.length?'<div style="margin-top:12px;font-weight:700">'+(LANG==='en'?'Deposits and withdrawals':'Deposit dan pengeluaran')+' ('+cash.length+')</div><div class="tbl-wrap"><table class="gate-txn-table"><thead><tr><th>'+(LANG==='en'?'Type':'Jenis')+'</th><th>'+(LANG==='en'?'Time (MYT)':'Masa (MYT)')+'</th><th>'+(LANG==='en'?'Asset':'Aset')+'</th><th>'+(LANG==='en'?'Amount':'Jumlah')+'</th><th>Status</th></tr></thead><tbody>'+cash.map(x=>'<tr><td>'+x.kind+'</td><td>'+time(x.time)+'</td><td>'+gateText(x.asset)+'</td><td>'+gateText(x.amount)+'</td><td>'+gateText(x.status)+'</td></tr>').join('')+'</tbody></table></div>':'';
+  const names={account:LANG==='en'?'Account access':'Akses akaun',spotTrades:LANG==='en'?'Spot fills':'Isian spot',futuresTrades:LANG==='en'?'USDT perpetual fills':'Isian perpetual USDT',deposits:LANG==='en'?'Deposits':'Deposit',withdrawals:LANG==='en'?'Withdrawals':'Pengeluaran',spotBalance:LANG==='en'?'Spot balance':'Baki spot',futuresBalance:LANG==='en'?'Futures equity':'Ekuiti futures'};
+  const capabilityHtml=selected?'<div class="small muted" style="margin-top:10px">'+Object.entries(names).map(([k,label])=>esc(label)+': <b>'+esc(gateCapabilityLabel(caps[k]))+'</b>').join(' · ')+'</div>':'';
+  const fillHeader=futures?'<th>Time (MYT)</th><th>Contract</th><th>Side</th><th>Size</th><th>Closed size</th><th>Price</th><th>Fee</th><th>Role</th>':'<th>Time (MYT)</th><th>Pair</th><th>Side</th><th>Base amount</th><th>Price</th><th>Quote total</th><th>Fee</th>';
+  const detail=selected?'<div class="gate-detail"><b>'+esc(selected.day)+'</b> · '+esc(volumeLabel)+': '+gateValue(volumeFor(selected))+' · '+(LANG==='en'?'Fees':'Yuran')+': '+gateValue(feeFor(selected))+' · '+(futures?'Closing futures equity':'Closing spot value')+': '+gateValue(balanceFor(selected))+'<div style="margin-top:10px;font-weight:700">'+(futures?'Gate USDT perpetual fills':'Gate spot fills')+' ('+fills.length+')</div>'+(fills.length?'<div class="tbl-wrap"><table class="gate-txn-table"><thead><tr>'+fillHeader+'</tr></thead><tbody>'+fillRows+'</tbody></table></div>':'<div class="small muted" style="margin-top:4px">No personal '+(futures?'futures':'spot')+' fills were returned for this date.</div>')+cashHtml+capabilityHtml+'<div class="small muted" style="margin-top:8px">Trade rows come from your read-only Gate API key. Personal balances are shown separately for the selected market; partner records remain daily aggregates.</div></div>':'';
+  panel.innerHTML='<div class="sec-title"><div><h3 style="margin:0">'+title+'</h3><div class="small muted" style="margin-top:4px">'+note+'</div></div><span class="pill"><b>'+esc(status)+'</b></span></div><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>'+volumeLabel+'</th><th>Fees</th><th>Deposit</th><th>Withdrawal</th><th>'+(futures?'Closing equity':'Closing value')+'</th><th>Trade activity</th></tr></thead><tbody>'+body+'</tbody></table></div>'+detail;
 }
 $('gateSyncPanel').addEventListener('click',ev=>{const button=ev.target.closest('[data-gate-day]');if(!button)return;selectedGateDay=button.dataset.gateDay||'';renderGatePanel()});
 function mergeGateValues(){
@@ -650,7 +665,9 @@ function mergeGateValues(){
       key=iso(ms(S.settings.start)+Math.floor(offset/(7*DAY))*7*DAY);
     }
     const e=Object.assign({},entries[key]||{});
-    for(const [field,value] of [['in',row.deposit_usdt],['out',row.withdraw_usdt],['close',row.balance_usdt]]){
+    const privateData=row.raw?.private||{};
+    const balance=FUT()?(privateData.balanceFuturesUsdt??row.balance_usdt):(privateData.balanceSpotUsdt??row.balance_usdt);
+    for(const [field,value] of [['in',row.deposit_usdt??privateData.depositUsdt],['out',row.withdraw_usdt??privateData.withdrawalUsdt],['close',balance]]){
       const number=Number(value);
       if(e[field]==null&&value!=null&&value!==''&&Number.isFinite(number)){e[field]=number;changed=true}
     }

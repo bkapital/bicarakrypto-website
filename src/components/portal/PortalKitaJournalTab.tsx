@@ -12,7 +12,18 @@ type GateDailyRow = {
   volume_futures: number | string | null;
   fee_paid: number | string | null;
   traded: boolean | null;
-  raw: { rowCount?: number; transactions?: GateTransaction[] } | null;
+  raw: {
+    rowCount?: number;
+    transactions?: GateTransaction[];
+    private?: {
+      capabilities?: Record<string, { ok?: boolean; complete?: boolean; code?: string }>;
+      spotTrades?: unknown[];
+      futuresTrades?: unknown[];
+      deposits?: unknown[];
+      withdrawals?: unknown[];
+      [key: string]: unknown;
+    };
+  } | null;
   updated_at: string;
 };
 
@@ -110,7 +121,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, onGoToAccount }
         <div>
           <h2 className="text-base sm:text-lg font-bold text-white">Gate data</h2>
           <p className="mt-1 text-xs sm:text-sm text-white/60">
-            Ringkasan partner Gate diperiksa setiap 5 minit. Gate mungkin memaparkan rekod dengan kelewatan.
+            Data Gate partner dan akaun peribadi diperiksa setiap 5 minit. Data peribadi memerlukan API key read-only; sesetengah medan bergantung pada skop yang dibenarkan.
           </p>
         </div>
         <div className="flex items-center gap-3">
