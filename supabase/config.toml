@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.affiliate-sync]
 verify_jwt = false
+
+[functions.gate-key]
+verify_jwt = true

@@ -9,7 +9,7 @@ import {
   StudentRecord,
   getPlatformLabel,
 } from './portalUtils';
-import { Trash2, MessageCircle, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { Trash2, MessageCircle, ExternalLink, CheckCircle2, KeyRound, LoaderCircle } from 'lucide-react';
 
 interface PortalAccountTabProps {
   student: StudentRecord;
@@ -95,6 +95,64 @@ export const PortalAccountTab: React.FC<PortalAccountTabProps> = ({
   const [accountRef, setAccountRef] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [addingAccount, setAddingAccount] = useState(false);
+  const [gateApiKey, setGateApiKey] = useState('');
+  const [gateApiSecret, setGateApiSecret] = useState('');
+  const [gateKeyStatus, setGateKeyStatus] = useState<{ connected: boolean; connectedAt?: string | null; renewBy?: string | null; gateUid?: string | null }>({ connected: false });
+  const [gateKeyError, setGateKeyError] = useState<string | null>(null);
+  const [gateKeyBusy, setGateKeyBusy] = useState(false);
+
+  const runGateKeyAction = async (action: 'status' | 'connect' | 'disconnect', credentials?: { apiKey: string; apiSecret: string }) => {
+    const { data, error } = await supabase.functions.invoke('gate-key', {
+      body: { action, ...credentials },
+    });
+    if (error) {
+      const context = (error as any).context;
+      const responseBody = context && typeof context.json === 'function'
+        ? await context.json().catch(() => null)
+        : null;
+      throw new Error(responseBody?.error || 'Sambungan API Gate belum dapat diproses.');
+    }
+    return data;
+  };
+
+  useEffect(() => {
+    if (!student.has_kita) return;
+    void runGateKeyAction('status').then((data) => {
+      setGateKeyStatus(data || { connected: false });
+    }).catch(() => setGateKeyStatus({ connected: false }));
+  }, [student.has_kita]);
+
+  const handleConnectGateKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGateKeyError(null);
+    setGateKeyBusy(true);
+    try {
+      const data = await runGateKeyAction('connect', { apiKey: gateApiKey, apiSecret: gateApiSecret });
+      setGateKeyStatus(data);
+      setGateApiKey('');
+      setGateApiSecret('');
+      showToast('API Gate disambungkan dan UID sepadan.');
+    } catch (error) {
+      setGateKeyError(error instanceof Error ? error.message : 'Sambungan API Gate belum dapat diproses.');
+    } finally {
+      setGateKeyBusy(false);
+    }
+  };
+
+  const handleDisconnectGateKey = async () => {
+    if (!window.confirm('Putuskan sambungan API Gate dan padam kunci yang disimpan?')) return;
+    setGateKeyBusy(true);
+    setGateKeyError(null);
+    try {
+      await runGateKeyAction('disconnect');
+      setGateKeyStatus({ connected: false });
+      showToast('Sambungan API Gate diputuskan.');
+    } catch (error) {
+      setGateKeyError(error instanceof Error ? error.message : 'Sambungan API Gate belum dapat diputuskan.');
+    } finally {
+      setGateKeyBusy(false);
+    }
+  };
 
   const fetchAccounts = useCallback(async () => {
     if (!student.has_kita) return;
@@ -530,6 +588,65 @@ export const PortalAccountTab: React.FC<PortalAccountTabProps> = ({
               )}
             </form>
           )}
+
+          {(() => {
+            const gateAccount = accounts.find((acc) => acc.platform === 'gateio');
+            if (!gateAccount) return null;
+            return (
+              <div className="pt-5 border-t border-white/[0.08] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+                      <KeyRound className="h-4 w-4 text-[#5CF2C0]" /> Sambungan API Gate
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-white/55">
+                      Untuk ujian ini, gunakan APIv4 dengan permission Account read-only. Jangan aktifkan Spot/Futures read-write, Wallet read-write atau Withdrawal. Key tanpa IP binding tamat selepas 90 hari.
+                    </p>
+                  </div>
+                  {gateKeyStatus.connected && (
+                    <span className="rounded-full border border-[#5CF2C0]/30 bg-[#5CF2C0]/10 px-3 py-1 text-xs font-semibold text-[#5CF2C0]">
+                      Disambungkan · UID {gateKeyStatus.gateUid || gateAccount.account_ref}
+                    </span>
+                  )}
+                </div>
+
+                {gateKeyStatus.connected ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#060B1E] p-4">
+                    <p className="text-xs text-white/65">
+                      Sambungan disahkan. Perlu sambung semula sekitar {gateKeyStatus.renewBy ? new Date(gateKeyStatus.renewBy).toLocaleDateString('ms-MY') : '90 hari'}.
+                    </p>
+                    <button type="button" onClick={() => void handleDisconnectGateKey()} disabled={gateKeyBusy}
+                      className="min-h-10 rounded-lg border border-white/15 px-4 text-xs font-semibold text-white/75 hover:border-red-300/40 hover:text-red-200 disabled:opacity-50">
+                      Putuskan sambungan
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleConnectGateKey} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <label htmlFor="gate-api-key" className="block text-xs font-semibold text-white/80">Gate API Key</label>
+                      <input id="gate-api-key" type="password" autoComplete="off" value={gateApiKey} onChange={(e) => setGateApiKey(e.target.value)} required maxLength={256}
+                        className="w-full min-h-11 rounded-lg border border-white/[0.1] bg-[#060B1E] px-4 py-2.5 text-sm text-white focus:border-[#5CF2C0] focus:outline-none" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label htmlFor="gate-api-secret" className="block text-xs font-semibold text-white/80">Gate API Secret</label>
+                      <input id="gate-api-secret" type="password" autoComplete="new-password" value={gateApiSecret} onChange={(e) => setGateApiSecret(e.target.value)} required maxLength={256}
+                        className="w-full min-h-11 rounded-lg border border-white/[0.1] bg-[#060B1E] px-4 py-2.5 text-sm text-white focus:border-[#5CF2C0] focus:outline-none" />
+                    </div>
+                    <p className="sm:col-span-2 text-xs text-white/45">Key dihantar ke server untuk mengesahkan UID Gate anda dan disimpan dalam bentuk terenkripsi. Jangan tampal key ke chat atau borang UID.</p>
+                    <div className="sm:col-span-2">
+                      <button type="submit" disabled={gateKeyBusy || !gateAccount.verified}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#5CF2C0] px-5 py-2.5 text-sm font-semibold text-[#060B1E] hover:opacity-95 disabled:opacity-50">
+                        {gateKeyBusy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                        {gateKeyBusy ? 'Mengesahkan...' : 'Sambungkan API Gate'}
+                      </button>
+                      {!gateAccount.verified && <span className="ml-3 text-xs text-amber-200">Sahkan UID Gate dahulu.</span>}
+                    </div>
+                  </form>
+                )}
+                {gateKeyError && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-3.5 py-2.5 text-xs text-red-200">{gateKeyError}</p>}
+              </div>
+            );
+          })()}
         </section>
       )}
 
