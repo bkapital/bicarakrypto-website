@@ -498,7 +498,6 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
           <div className={`overflow-hidden rounded-2xl border border-white/[0.10] bg-[#060B1E] ${loading ? 'hidden' : ''}`}>
             <iframe key={activeJournal.id} ref={frameRef} src="/kita-journal.html" title={activeJournal.name} onLoad={() => { setFrameReady(true); sendToFrame(); }} className="block w-full border-0 bg-[#060B1E]" style={{ height: `${frameHeight}px` }} />
           </div>
-          <p className="text-xs leading-relaxed text-white/45">Data Gate disegarkan setiap 5 minit. Rekod jurnal disimpan pada peranti ini dan disegerakkan untuk paparan admin. Namakan jurnal untuk membezakan pasaran atau gaya dagangan anda.</p>
         </>
       ) : null}
     </div>

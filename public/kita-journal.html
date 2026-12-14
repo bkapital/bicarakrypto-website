@@ -21,7 +21,6 @@ h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.01
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
 body.portal-embed .wrap{padding-bottom:24px}
-body.portal-embed .foot{margin-top:16px}
 body.portal-embed #languageSwitch{display:none!important}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .brand{display:flex;align-items:center;gap:10px}
@@ -103,7 +102,6 @@ td input:focus,.field input:focus,.field select:focus{outline:2px solid var(--mi
 svg text{fill:var(--muted);font-size:11px;font-family:Inter}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1B2550;border:1px solid var(--amber);color:var(--text);padding:12px 16px;border-radius:12px;max-width:min(92vw,520px);box-shadow:0 10px 30px #0008;display:none;z-index:50}
 .empty{padding:28px;text-align:center;color:var(--muted)}
-.foot{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
 .hide{display:none!important}
 
 
@@ -283,7 +281,6 @@ td.ovr-c{color:var(--mint);font-weight:700}
     <div class="card" id="gateSyncPanel"></div>
   </section>
 
-  <div class="foot" data-i="foot"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -310,7 +307,6 @@ const L={
   sTargetsNote:'Mahu tukar? Ubah di sini dan tekan Simpan. Nilai baru berkuat kuasa mula hari/minggu semasa; data hari/minggu sebelumnya kekal dengan sasaran & risiko asal.',t_effFrom:d=>`✓ Disimpan. Sasaran & risiko baru berkuat kuasa mula ${d}; data sebelumnya tidak berubah.`,
   sData:'Data',sDataNote:'Data disimpan dalam pelayar ini sahaja. Muat turun backup secara berkala dan pulihkan bila tukar peranti.',bExport:'Muat turun backup',bImport:'Pulihkan backup',
   bSave:'Simpan tetapan',bCancel:'Batal perubahan',unsaved:'● Ada perubahan belum disimpan',saved:'✓ Tetapan disimpan',
-  foot:'Journal ini untuk tujuan pembelajaran & disiplin trading. Bukan nasihat kewangan.',
   day:'hari',week:'minggu',Day:'Hari',Week:'Minggu',daily:'harian',weekly:'mingguan',Daily:'Harian',Weekly:'Mingguan',
   badgeJournal:'Journal',badgeTarget:'Sasaran',badgeRisk:'Risiko',
   'Sasaran tercapai':'Sasaran tercapai','Hampir capai':'Hampir capai','Untung':'Untung','Rugi terkawal':'Rugi terkawal','Muhasabah':'Muhasabah','Rehat':'Rehat',
@@ -364,7 +360,6 @@ const L={
   sTargetsNote:'Want to change them? Edit here and press Save. New values apply from the current day/week; earlier days/weeks keep their original target & risk.',t_effFrom:d=>`✓ Saved. New target & risk apply from ${d}; earlier data is unchanged.`,
   sData:'Data',sDataNote:'Data is saved in this browser only. Download a backup regularly and restore it when you change device.',bExport:'Download backup',bImport:'Restore backup',
   bSave:'Save settings',bCancel:'Discard changes',unsaved:'● Unsaved changes',saved:'✓ Settings saved',
-  foot:'This journal is for learning & trading discipline. Not financial advice.',
   day:'day',week:'week',Day:'Days',Week:'Weeks',daily:'daily',weekly:'weekly',Daily:'Daily',Weekly:'Weekly',
   badgeJournal:'Journal',badgeTarget:'Target',badgeRisk:'Risk',
   'Sasaran tercapai':'Target hit','Hampir capai':'Almost there','Untung':'Profit','Rugi terkawal':'Controlled loss','Muhasabah':'Review time','Rehat':'Rest',
