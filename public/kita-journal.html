@@ -99,6 +99,13 @@ td input:focus,.field input:focus,.field select:focus{outline:2px solid var(--mi
 .rr-tbl tr.sel td{background:#5CF2C022;color:var(--mint);font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.chart-trigger{cursor:zoom-in;border-radius:8px}.chart-trigger:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.chart-dialog{width:min(1100px,96vw);max-width:96vw;max-height:92vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px #000a}
+.chart-dialog::backdrop{background:#020617d9;backdrop-filter:blur(5px)}
+.chart-dialog-content{max-height:92vh;display:flex;flex-direction:column;gap:12px;padding:clamp(16px,3vw,28px)}
+.chart-dialog-content .sec-title{flex:none;align-items:center}
+#chartFull{min-height:300px;flex:1;overflow:auto}#chartFull svg{display:block;max-height:68vh}
+@media(max-width:640px){.chart-dialog-content{gap:8px;padding:14px}#chartFull{min-height:260px}#chartFull svg{max-height:62vh}}
 svg text{fill:var(--muted);font-size:11px;font-family:Inter}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1B2550;border:1px solid var(--amber);color:var(--text);padding:12px 16px;border-radius:12px;max-width:min(92vw,520px);box-shadow:0 10px 30px #0008;display:none;z-index:50}
 .empty{padding:28px;text-align:center;color:var(--muted)}
@@ -168,9 +175,17 @@ td.ovr-c{color:var(--mint);font-weight:700}
       <div class="card">
         <div class="sec-title"><h3 style="margin:0" data-i="chartTitle"></h3>
           <div class="legend"><span><i style="background:var(--mint)"></i><span data-i="actual"></span></span><span><i style="background:var(--blue)"></i><span data-i="path"></span></span></div></div>
-        <div id="chart"></div>
+        <div id="chart" class="chart-trigger" role="button" tabindex="0"></div>
+        <div class="small muted" data-i="chartExpandHint"></div>
       </div>
     </div>
+    <dialog id="chartDialog" class="chart-dialog" aria-labelledby="chartDialogTitle">
+      <div class="chart-dialog-content">
+        <div class="sec-title"><h2 id="chartDialogTitle" style="margin:0" data-i="chartTitle"></h2><button type="button" class="btn" id="chartDialogClose" data-i="closeDialog"></button></div>
+        <div class="legend"><span><i style="background:var(--mint)"></i><span data-i="actual"></span></span><span><i style="background:var(--blue)"></i><span data-i="path"></span></span></div>
+        <div id="chartFull"></div>
+      </div>
+    </dialog>
     <div class="grid g4" style="margin-top:14px" id="statsAkaun"></div>
     <div class="grid g4" style="margin-top:14px" id="statsKonsisten"></div>
     <div class="grid g4" style="margin-top:14px" id="statsRisiko"></div>
@@ -292,7 +307,7 @@ const L={
  ms:{appTitle:'Journal Trading KITA',tabSummary:'Ringkasan',tabJournal:'Journal',tabCalc:'Kalkulator Trade',tabSettings:'Tetapan',tabGate:'Sejarah dagangan',
   storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan muat turun data journal anda secara berkala.',
   setupFirst:'Mula di sini: isi <b>Tetapan</b> (gaya trading, tarikh mula, baki permulaan) dan tekan <b>Simpan tetapan</b>.',goSettings:'Pergi ke Tetapan',
-  latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',
+  latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',chartExpandHint:'Klik carta untuk lihat setahun penuh',closeDialog:'Tutup',
   jHelp:'Data Gate dikemas kini setiap 5 minit. Dagangan, deposit, pengeluaran, pindahan dan baki penutup diambil daripada API baca sahaja yang disambungkan dan tidak boleh diedit di sini. Semak butiran transaksi di tab Trade History. Sasaran % dan risiko % diuruskan dalam Tetapan; perubahan tidak mengubah tempoh yang lalu.',
   jump:'Lompat ke tempoh semasa',vLabel:'Paparan',vSimple:'Ringkas',vAdv:'Lanjutan',showYear:'Tunjuk setahun penuh',hideFuture:'Sembunyi tempoh akan datang',balVsGoal:'Baki semasa vs sasaran akaun',balGoalSub:(b,g)=>`Baki ${b} · Sasaran ${g} USDT`,
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
@@ -344,7 +359,7 @@ const L={
  en:{appTitle:'KITA Trading Journal',tabSummary:'Summary',tabJournal:'Journal',tabCalc:'Trade Calculator',tabSettings:'Settings',tabGate:'Trade History',
   storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and download your journal data regularly.',
   setupFirst:'Start here: fill in <b>Settings</b> (trading style, start date, starting balance) and press <b>Save settings</b>.',goSettings:'Go to Settings',
-  latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',
+  latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',chartExpandHint:'Click the chart to view the full year',closeDialog:'Close',
   jHelp:'Gate data syncs every 5 minutes. Trades, deposits, withdrawals, transfers and Closing Balance are imported from your connected read-only API and cannot be edited here. Review transaction details in the Trade History tab. Target % and risk % are managed in Settings; changes do not alter past periods.',
   jump:'Jump to current period',vLabel:'View',vSimple:'Simple',vAdv:'Advanced',showYear:'Show full year',hideFuture:'Hide future periods',balVsGoal:'Current balance vs account goal',balGoalSub:(b,g)=>`Balance ${b} · Goal ${g} USDT`,
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
@@ -521,6 +536,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i]').forEach(el=>{const v=T(el.dataset.i);if(el.dataset.html)el.innerHTML=v;else el.textContent=v});
   $('cPX').placeholder=T('pxPh');
   $('cSymbol').placeholder=T('marketPairPh');
+  $('chart').setAttribute('aria-label',T('chartExpandHint'));
   document.querySelectorAll('.lang button[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
   $('legendStatus').innerHTML=T('legend').replace('{hit}',chip('Sasaran tercapai')).replace('{up}',chip('Untung')).replace('{ctrl}',chip('Rugi terkawal')).replace('{mu}',chip('Muhasabah')).replace('{rest}',chip('Rehat')).replace('{noData}',chip('Tiada data'));
   $('storageBanner').classList.toggle('hide',STORAGE_OK);
@@ -582,11 +598,11 @@ function renderSummary(rows){
   } else $('statsAkaun').className='grid g4';
   renderChart(rows);
 }
-function renderChart(rows){
-  const el=$('chart'); if(!rows.length){el.innerHTML=`<div class="empty">${T('noChart')}</div>`;return}
-  const W=560,H=240,p={l:60,r:12,t:12,b:28};
+function renderChart(rows,fullYear=false,target=$('chart')){
+  const el=target; if(!rows.length){el.innerHTML=`<div class="empty">${T('noChart')}</div>`;return}
+  const W=fullYear?1100:560,H=fullYear?520:240,p={l:fullYear?72:60,r:12,t:16,b:34},clipId=`${el.id}-plot-clip`;
   const ci=rows.findIndex(r=>r.cur), upto=ci<0?(rows[rows.length-1].future?0:rows.length-1):ci, look=Math.min(rows.length-1,upto+Math.ceil(rows.length/12));
-  rows=rows.slice(0,Math.max(look,Math.min(rows.length-1,isSwing()?8:30))+1);
+  if(!fullYear)rows=rows.slice(0,Math.max(look,Math.min(rows.length-1,isSwing()?8:30))+1);
   const vals=rows.flatMap(r=>[r.O,r.close]).filter(v=>v!=null);
   let mn=Math.min(...vals),mx=Math.max(...vals); if(mn===mx){mn*=.95;mx*=1.05} const pad=(mx-mn)*.06; mn=Math.max(0,mn-pad); mx+=pad;
   const n=rows.length, x=i=>p.l+i*(W-p.l-p.r)/(n-1), y=v=>p.t+(mx-v)*(H-p.t-p.b)/(mx-mn);
@@ -598,8 +614,13 @@ function renderChart(rows){
   const act=segs.map(s=>s.length===1?`<circle cx="${s[0][0]}" cy="${s[0][1]}" r="3" fill="#5CF2C0"/>`:`<polyline points="${s.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#5CF2C0" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
   const marks=[0,Math.round((n-1)/4),Math.round((n-1)/2),Math.round(3*(n-1)/4),n-1].map(i=>`<text x="${x(i)}" y="${H-8}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${fmtDate(rows[i].k,true)}</text>`).join('');
   const nowLine=curI>=0?`<line x1="${x(curI)}" x2="${x(curI)}" y1="${p.t}" y2="${H-p.b}" stroke="#5CF2C0" stroke-opacity=".35" stroke-dasharray="2 4"/>`:'';
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T('chartAria')}"><defs><clipPath id="plotClip"><rect x="${p.l}" y="${p.t}" width="${W-p.l-p.r}" height="${H-p.t-p.b}"/></clipPath></defs>${grid}${nowLine}<g clip-path="url(#plotClip)"><polyline points="${tgtPast}" fill="none" stroke="#7AA7FF" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${tgtFut}" fill="none" stroke="#7AA7FF" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 5"/>${act}</g>${marks}</svg>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T('chartAria')}"><defs><clipPath id="${clipId}"><rect x="${p.l}" y="${p.t}" width="${W-p.l-p.r}" height="${H-p.t-p.b}"/></clipPath></defs>${grid}${nowLine}<g clip-path="url(#${clipId})"><polyline points="${tgtPast}" fill="none" stroke="#7AA7FF" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${tgtFut}" fill="none" stroke="#7AA7FF" stroke-opacity=".45" stroke-width="2" stroke-dasharray="6 5"/>${act}</g>${marks}</svg>`;
 }
+function openYearChart(){const dialog=$('chartDialog');if(dialog.open)return;renderChart(compute(),true,$('chartFull'));dialog.showModal()}
+$('chart').addEventListener('click',openYearChart);
+$('chart').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openYearChart()}});
+$('chartDialogClose').addEventListener('click',()=>$('chartDialog').close());
+$('chartDialog').addEventListener('click',event=>{if(event.target===$('chartDialog'))$('chartDialog').close()});
 
 // ------------------------------------------------------------------ journal (full year)
 function renderJournal(rows){
