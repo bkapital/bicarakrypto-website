@@ -264,7 +264,6 @@ td.ovr-c{color:var(--mint);font-weight:700}
         <p class="small muted" data-i="sDataNote"></p>
         <div class="row">
           <button type="button" class="btn" id="bExport" data-i="bExport"></button>
-          <label class="btn"><span data-i="bImport"></span><input type="file" id="bImport" accept="application/json" class="hide"></label>
         </div>
       </div>
     </div>
@@ -290,7 +289,7 @@ td.ovr-c{color:var(--mint);font-weight:700}
 // ------------------------------------------------------------------ i18n
 const L={
  ms:{appTitle:'Journal Trading KITA',tabSummary:'Ringkasan',tabJournal:'Journal',tabCalc:'Kalkulator Trade',tabSettings:'Tetapan',tabGate:'Sejarah dagangan',
-  storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan gunakan “Muat turun backup” selalu.',
+  storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan muat turun data journal anda secara berkala.',
   setupFirst:'Mula di sini: isi <b>Tetapan</b> (gaya trading, tarikh mula, baki permulaan) dan tekan <b>Simpan tetapan</b>.',goSettings:'Pergi ke Tetapan',
   latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',
   jHelp:'Data Gate dikemas kini setiap 5 minit. Dagangan, deposit, pengeluaran, pindahan dan baki penutup diambil daripada API baca sahaja yang disambungkan dan tidak boleh diedit di sini. Semak butiran transaksi di tab Trade History. Sasaran % dan risiko % diuruskan dalam Tetapan; perubahan tidak mengubah tempoh yang lalu.',
@@ -305,7 +304,7 @@ const L={
   sStartL:'Tarikh mula journal',startHint:(a,b)=>`Journal setahun: ${a} hingga ${b}`,sBalSpot:'Baki permulaan Gate: nilai akaun spot (USDT)',sBalFut:'Baki permulaan Gate: ekuiti futures (USDT)',sBalHint:'Diambil daripada snapshot Gate terkini semasa journal dicipta.',
   sTargets:'Sasaran & risiko',sTgtDL:'Sasaran harian (%)',sTgtWL:'Sasaran mingguan (%)',sRiskL:'Risiko setiap trade (%)',sRiskHint:'Wajib tidak melebihi sasaran',
   sTargetsNote:'Mahu tukar? Ubah di sini dan tekan Simpan. Nilai baru berkuat kuasa mula hari/minggu semasa; data hari/minggu sebelumnya kekal dengan sasaran & risiko asal.',t_effFrom:d=>`✓ Disimpan. Sasaran & risiko baru berkuat kuasa mula ${d}; data sebelumnya tidak berubah.`,
-  sData:'Data',sDataNote:'Data disimpan dalam pelayar ini sahaja. Muat turun backup secara berkala dan pulihkan bila tukar peranti.',bExport:'Muat turun backup',bImport:'Pulihkan backup',
+  sData:'Data',sDataNote:'Data disimpan dalam pelayar ini sahaja. Muat turun data journal secara berkala sebagai fail CSV.',bExport:'Muat turun data (CSV)',
   bSave:'Simpan tetapan',bCancel:'Batal perubahan',unsaved:'● Ada perubahan belum disimpan',saved:'✓ Tetapan disimpan',
   day:'hari',week:'minggu',Day:'Hari',Week:'Minggu',daily:'harian',weekly:'mingguan',Daily:'Harian',Weekly:'Mingguan',
   badgeJournal:'Journal',badgeTarget:'Sasaran',badgeRisk:'Risiko',
@@ -316,7 +315,7 @@ const L={
   tgtThis:p=>`Sasaran ${p} ini`,riskPer:'Risiko setiap trade',streak:'Sasaran tercapai berturut',
   yTitle:'Penilaian tahunan',yPeriod:(a,b,p)=>`${p==='hari'?'Hari':'Minggu'} ${a} daripada ${b}`,yLeft:(n,p)=>`${n} ${p} lagi`,yNotStarted:'Journal belum bermula',
   yEndTgt:'Baki sasaran akhir tahun',yEndTgtSub:'jika sasaran dicapai setiap tempoh',yRet:'Pulangan tahun ini',yRetSub:'PnL ÷ (baki permulaan + wang masuk bersih)',
-  yOnTrack:'Kedudukan berbanding laluan',yAhead:'Mendahului laluan sasaran',yBehind:'Di belakang laluan sasaran',yDone:'Tahun journal tamat. Muat turun backup dan mulakan tahun baru di Tetapan.',
+  yOnTrack:'Kedudukan berbanding laluan',yAhead:'Mendahului laluan sasaran',yBehind:'Di belakang laluan sasaran',yDone:'Tahun journal tamat. Muat turun data dan mulakan tahun baru di Tetapan.',
   balNow:'Baki semasa',balTgt:'Baki sasaran (tempoh sama)',gap:'Jurang dengan sasaran',gapNeg:'Masih ada ruang untuk kejar',gapPos:'Mendahului laluan sasaran',
   pnlAll:'PnL tahun ini',depo:'Deposit',wd:'pengeluaran',tin:'Pindah masuk',tout:'keluar',
   hitRate:'Kadar sasaran tercapai',hitOf:(a,b,p)=>`${a} daripada ${b} ${p} trade`,upPeriods:P=>`${P} untung`,avgRet:p=>`Purata pulangan setiap ${p}`,
@@ -340,10 +339,9 @@ const L={
   t_future:'Tempoh ini belum bermula.',t_fix:'Sila betulkan: ',
   c_style:'Gaya trading ditukar: journal akan bertukar antara HARIAN dan MINGGUAN. Data setiap jenis disimpan berasingan dan tidak hilang. Teruskan?',
   c_start:'Tarikh mula ditukar: tempoh journal akan dikira semula. Data yang tidak sepadan dengan tarikh tempoh baru tidak akan dipaparkan. Teruskan?',
-  t_restored:'Backup dipulihkan.',t_badFile:'Fail backup tidak sah.',
   locale:'ms-MY'},
  en:{appTitle:'KITA Trading Journal',tabSummary:'Summary',tabJournal:'Journal',tabCalc:'Trade Calculator',tabSettings:'Settings',tabGate:'Trade History',
-  storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and use “Download backup” often.',
+  storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and download your journal data regularly.',
   setupFirst:'Start here: fill in <b>Settings</b> (trading style, start date, starting balance) and press <b>Save settings</b>.',goSettings:'Go to Settings',
   latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',
   jHelp:'Gate data syncs every 5 minutes. Trades, deposits, withdrawals, transfers and Closing Balance are imported from your connected read-only API and cannot be edited here. Review transaction details in the Trade History tab. Target % and risk % are managed in Settings; changes do not alter past periods.',
@@ -358,7 +356,7 @@ const L={
   sStartL:'Journal start date',startHint:(a,b)=>`One-year journal: ${a} to ${b}`,sBalSpot:'Gate starting balance: spot account value (USDT)',sBalFut:'Gate starting balance: futures equity (USDT)',sBalHint:'Taken from the latest Gate snapshot when this journal is created.',
   sTargets:'Target & risk',sTgtDL:'Daily target (%)',sTgtWL:'Weekly target (%)',sRiskL:'Risk per trade (%)',sRiskHint:'Must not exceed the target',
   sTargetsNote:'Want to change them? Edit here and press Save. New values apply from the current day/week; earlier days/weeks keep their original target & risk.',t_effFrom:d=>`✓ Saved. New target & risk apply from ${d}; earlier data is unchanged.`,
-  sData:'Data',sDataNote:'Data is saved in this browser only. Download a backup regularly and restore it when you change device.',bExport:'Download backup',bImport:'Restore backup',
+  sData:'Data',sDataNote:'Data is saved in this browser only. Download your journal data regularly as a CSV file.',bExport:'Download data (CSV)',
   bSave:'Save settings',bCancel:'Discard changes',unsaved:'● Unsaved changes',saved:'✓ Settings saved',
   day:'day',week:'week',Day:'Days',Week:'Weeks',daily:'daily',weekly:'weekly',Daily:'Daily',Weekly:'Weekly',
   badgeJournal:'Journal',badgeTarget:'Target',badgeRisk:'Risk',
@@ -369,7 +367,7 @@ const L={
   tgtThis:p=>p==='day'?'Today’s target':'This week’s target',riskPer:'Risk per trade',streak:'Target hit streak',
   yTitle:'Yearly assessment',yPeriod:(a,b,p)=>`${p==='day'?'Day':'Week'} ${a} of ${b}`,yLeft:(n,p)=>`${n} ${p}${n===1?'':'s'} left`,yNotStarted:'Journal has not started',
   yEndTgt:'Year-end target balance',yEndTgtSub:'if every period’s target is hit',yRet:'Return this year',yRetSub:'PnL ÷ (starting balance + net money in)',
-  yOnTrack:'Position vs target path',yAhead:'Ahead of the target path',yBehind:'Behind the target path',yDone:'The journal year has ended. Download a backup and start a new year in Settings.',
+  yOnTrack:'Position vs target path',yAhead:'Ahead of the target path',yBehind:'Behind the target path',yDone:'The journal year has ended. Download your data and start a new year in Settings.',
   balNow:'Current balance',balTgt:'Target balance (same period)',gap:'Gap to target',gapNeg:'Still room to catch up',gapPos:'Ahead of the target path',
   pnlAll:'PnL this year',depo:'Deposits',wd:'withdrawals',tin:'Transfers in',tout:'out',
   hitRate:'Target hit rate',hitOf:(a,b,p)=>`${a} of ${b} trading ${p}s`,upPeriods:P=>`Profitable ${P.toLowerCase()}`,avgRet:p=>`Average return per ${p}`,
@@ -393,7 +391,6 @@ const L={
   t_future:'This period has not started yet.',t_fix:'Please fix: ',
   c_style:'Trading style changed: the journal will switch between DAILY and WEEKLY. Each type’s data is saved separately and is not lost. Continue?',
   c_start:'Start date changed: journal periods will be recalculated. Data that does not match the new period dates will not be shown. Continue?',
-  t_restored:'Backup restored.',t_badFile:'Invalid backup file.',
   locale:'en-GB'}
 };
 let LANG='ms';
@@ -807,8 +804,8 @@ function readForm(){
   return {errs:[...new Set(errs)],settings:{alias,account,style,start,bal0,tgtDaily,tgtWeekly,risk}};
 }
 function bindSettings(){
-  $('settingsForm').addEventListener('input',e=>{if(e.target.id==='bImport')return;dirty=true;formUI()});
-  $('settingsForm').addEventListener('change',e=>{if(e.target.id==='bImport')return;dirty=true;formUI()});
+  $('settingsForm').addEventListener('input',()=>{dirty=true;formUI()});
+  $('settingsForm').addEventListener('change',()=>{dirty=true;formUI()});
   $('settingsForm').addEventListener('submit',e=>{
     e.preventDefault();
     const {errs,settings}=readForm(); if(errs.length){toast(T('t_fix')+errs.join(' '));return}
@@ -834,8 +831,7 @@ function bindSettings(){
     S.configured=true; save(); dirty=false; render(); toast(eff?T('t_effFrom',eff):T('saved'));
   });
   $('bCancel').addEventListener('click',()=>{fillSettingsForm()});
-  $('bExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`journal-kita-${todayISO()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
-  $('bImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.settings||!d.entries)throw 0;S=normalise(d);S.configured=true;save();render();toast(T('t_restored'))}catch(x){toast(T('t_badFile'))}};rd.readAsText(f);e.target.value=''});
+  $('bExport').addEventListener('click',()=>{const headers=['Date','Period','Opening balance (USDT)','Deposits (USDT)','Withdrawals (USDT)','Closing balance (USDT)','PnL (USDT)','PnL (%)','Target (%)','Risk (%)','Status'];const csvCell=v=>`"${String(v??'').replace(/"/g,'""')}"`;const rows=compute().filter(r=>!r.future).map(r=>[r.k,isSwing()?'Week':'Day',r.I,r.inn,r.out,r.close,r.J,r.K==null?'':r.K*100,r.G*100,r.H*100,r.M]);const csv='\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`journal-kita-${todayISO()}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 }
 
 // ------------------------------------------------------------------ tabs, language & boot
