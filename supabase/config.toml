@@ -20,3 +20,13 @@ verify_jwt = true
 
 [functions.bybit-sync]
 verify_jwt = true
+
+[auth]
+site_url = "https://bicarakrypto.com"
+additional_redirect_urls = [
+  "https://bicarakrypto.com/**",
+  "https://staging.bicarakrypto-website.pages.dev/screener",
+  "https://bicarakrypto.com/screener",
+  "http://localhost:3000/portal",
+  "https://staging.bicarakrypto-website.pages.dev/portal",
+]
