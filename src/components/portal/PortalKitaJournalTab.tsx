@@ -155,6 +155,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
 
   const activeJournal = useMemo(() => journals.find((item) => item.id === activeId) ?? null, [journals, activeId]);
   const isBybitJournal = activeJournal?.exchange === 'bybit';
+  const shouldLoadBybitData = isBybitJournal || (showCreate && newExchange === 'bybit');
   const keyConnected = gateKeyStatus
     ? Boolean(gateKeyStatus.connected && (!gateKeyStatus.gateUid || !account?.account_ref || gateKeyStatus.gateUid === account.account_ref))
     : null;
@@ -203,6 +204,17 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       const value = rawValue == null || rawValue === '' ? NaN : Number(rawValue);
       if (Number.isFinite(value) && value > 0) {
         return { value, day: row.day, at: String(row.raw?.private?.balanceAt || row.updated_at || '') };
+      }
+    }
+    return null;
+  };
+  const bybitBalance = (market: Journal['market']) => {
+    const field = market === 'futures' ? 'balanceFuturesUsdt' : 'balanceSpotUsdt';
+    for (const row of [...bybitRows].reverse()) {
+      const rawValue = row.raw?.private?.[field];
+      const value = rawValue == null || rawValue === '' ? NaN : Number(rawValue);
+      if (Number.isFinite(value) && value >= 0) {
+        return { value, day: row.day };
       }
     }
     return null;
@@ -304,7 +316,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   }, [student.id]);
 
   useEffect(() => {
-    if (!isBybitJournal) return;
+    if (!shouldLoadBybitData) return;
     let cancelled = false;
     setBybitLoading(true);
     setBybitError(null);
@@ -326,7 +338,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       if (!cancelled) { setBybitError(syncError instanceof Error ? syncError.message : 'Data Bybit belum dapat dimuatkan.'); setBybitRows([]); }
     }).finally(() => { if (!cancelled) setBybitLoading(false); });
     return () => { cancelled = true; };
-  }, [isBybitJournal, activeId, student.id]);
+  }, [shouldLoadBybitData, activeId, student.id]);
 
   const sendToFrame = useCallback(() => {
     if (!frameRef.current?.contentWindow || !activeJournal) return;
@@ -409,6 +421,9 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
     if (activeId === journal.id) setActiveId(next[0]?.id ?? null);
   };
 
+  const selectedBybitBalance = bybitBalance(newMarket);
+  const bybitAccountReady = Boolean(bybitAccount?.verified && bybitKeyConnected);
+
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-white/[0.10] bg-[#0B1430] p-4 sm:p-5">
@@ -466,6 +481,12 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
             {newExchange === 'gate' && (!account?.verified || !keyConnected) && <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-relaxed text-amber-100">Sahkan UID Gate dan sambungkan API baca sahaja di <button type="button" onClick={() => { setShowCreate(false); onGoToAccount(); }} className="font-bold underline underline-offset-2">Akaun Saya</button> sebelum mencipta jurnal.</div>}
             {newExchange === 'gate' && account?.verified && keyConnected && !gateBalance(newMarket) && <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-relaxed text-amber-100">Baki Gate untuk {newMarket === 'spot' ? 'Spot' : 'Futures'} belum tersedia. Pastikan kebenaran baca sahaja untuk pasaran ini aktif, kemudian tekan Segar semula dan tunggu penyegerakan Gate seterusnya. Baki permulaan diambil daripada rekod baki Gate terakhir.</div>}
             {newExchange === 'gate' && gateBalance(newMarket) && <p className="text-xs text-white/50">Baki permulaan Gate ({newMarket === 'spot' ? 'Spot' : 'Futures'}): <strong className="text-white/80">{gateBalance(newMarket)!.value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} USDT</strong> · rekod baki {gateBalance(newMarket)!.day}</p>}
+            {newExchange === 'bybit' && bybitLoading && <p className="text-xs text-white/55">{language === 'ms' ? 'Memuatkan baki Bybit…' : 'Loading Bybit balance…'}</p>}
+            {newExchange === 'bybit' && !bybitLoading && (!bybitAccountChecked || (bybitKeyStatus === null && !bybitKeyStatusUnavailable)) && <p className="text-xs text-white/55">{language === 'ms' ? 'Menyemak sambungan Bybit…' : 'Checking Bybit connection…'}</p>}
+            {newExchange === 'bybit' && !bybitLoading && bybitAccountChecked && bybitKeyStatus !== null && !bybitAccountReady && <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-relaxed text-amber-100">{language === 'ms' ? <>Sahkan UID Bybit dan sambungkan API baca sahaja di <button type="button" onClick={() => { setShowCreate(false); onGoToAccount(); }} className="font-bold underline underline-offset-2">Akaun Saya</button> untuk memuatkan baki. Anda masih boleh mencipta jurnal dan mengisi baki secara manual.</> : <>Verify your Bybit UID and connect a read-only API in <button type="button" onClick={() => { setShowCreate(false); onGoToAccount(); }} className="font-bold underline underline-offset-2">My Account</button> to load the balance. You can still create the journal and enter the balance manually.</>}</div>}
+            {newExchange === 'bybit' && !bybitLoading && bybitAccountReady && bybitError && <p role="alert" className="text-xs text-amber-100">{language === 'ms' ? 'Baki Bybit belum dapat dimuatkan. Semak API baca sahaja dan cuba lagi.' : 'Could not load the Bybit balance. Check the read-only API and try again.'}</p>}
+            {newExchange === 'bybit' && !bybitLoading && bybitAccountReady && !bybitError && selectedBybitBalance && <p className="text-xs text-white/50">{language === 'ms' ? 'Baki permulaan Bybit' : 'Bybit starting balance'} ({newMarket === 'spot' ? 'Spot' : 'Futures'} · Unified): <strong className="text-white/80">{selectedBybitBalance.value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 8 })} USDT</strong> · {language === 'ms' ? 'rekod baki' : 'balance record'} {selectedBybitBalance.day}</p>}
+            {newExchange === 'bybit' && !bybitLoading && bybitAccountReady && !bybitError && !selectedBybitBalance && <p className="text-xs text-amber-100">{language === 'ms' ? 'Baki Bybit belum tersedia untuk dimuatkan. Anda boleh isi baki secara manual.' : 'Bybit balance is not available yet. You can enter it manually.'}</p>}
             <div className="flex justify-end gap-2 pt-1"><button type="button" onClick={() => setShowCreate(false)} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm text-white/70 hover:text-white">Batal</button><button type="submit" disabled={!newName.trim() || (newExchange === 'gate' && (!account?.verified || !keyConnected || !gateBalance(newMarket)))} className="min-h-10 rounded-lg bg-[#5CF2C0] px-4 text-sm font-semibold text-[#060B1E] disabled:cursor-not-allowed disabled:opacity-40">Cipta jurnal</button></div>
           </form>
         </div>
