@@ -144,6 +144,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   const [bybitKeyStatusUnavailable, setBybitKeyStatusUnavailable] = useState(false);
   const [rows, setRows] = useState<GateDailyRow[]>([]);
   const [bybitRows, setBybitRows] = useState<GateDailyRow[]>([]);
+  const [bybitSyncedAt, setBybitSyncedAt] = useState<string | null>(null);
   const [bybitLoading, setBybitLoading] = useState(false);
   const [bybitError, setBybitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -316,6 +317,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
     let cancelled = false;
     setBybitLoading(true);
     setBybitError(null);
+    setBybitSyncedAt(null);
     void supabase.functions.invoke('bybit-sync', { body: { action: 'sync' } }).then(async ({ data, error: syncError }) => {
       if (cancelled) return;
       if (syncError || !data || !Array.isArray(data.dailyRows)) {
@@ -330,8 +332,9 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
         return;
       }
       setBybitRows(data.dailyRows as GateDailyRow[]);
+      setBybitSyncedAt(typeof data.syncedAt === 'string' ? data.syncedAt : null);
     }).catch((syncError: unknown) => {
-      if (!cancelled) { setBybitError(syncError instanceof Error ? syncError.message : 'Data Bybit belum dapat dimuatkan.'); setBybitRows([]); }
+      if (!cancelled) { setBybitError(syncError instanceof Error ? syncError.message : 'Data Bybit belum dapat dimuatkan.'); setBybitRows([]); setBybitSyncedAt(null); }
     }).finally(() => { if (!cancelled) setBybitLoading(false); });
     return () => { cancelled = true; };
   }, [shouldLoadBybitData, activeId, student.id]);
@@ -351,8 +354,9 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       language,
       initialBalance,
       accountStatus: account?.status ?? 'not_connected', accountVerified: account?.verified ?? false, dailyRows: activeJournal.exchange === 'bybit' ? bybitRows : rows,
+      tradeHistorySyncedAt: activeJournal.exchange === 'bybit' ? bybitSyncedAt : null,
     }, window.location.origin);
-  }, [account, activeJournal, bybitRows, frameReady, language, rows, student.id]);
+  }, [account, activeJournal, bybitRows, bybitSyncedAt, frameReady, language, rows, student.id]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
