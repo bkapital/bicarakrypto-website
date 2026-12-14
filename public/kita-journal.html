@@ -45,7 +45,13 @@ nav.tabs button.on{background:var(--mint);color:#04122B}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}}
 @media(max-width:640px){.g2{grid-template-columns:1fr}.stat .v{font-size:18px}.outcome{grid-template-columns:1fr}}
-.stat .k{color:var(--muted);font-size:12px}
+.stat .k{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.stat-info{position:relative;display:inline-flex;vertical-align:middle;color:var(--muted)}
+.stat-info summary{display:grid;place-items:center;width:16px;height:16px;list-style:none;cursor:pointer;color:var(--muted);border-radius:50%}
+.stat-info summary::-webkit-details-marker{display:none}
+.stat-info summary:hover,.stat-info[open] summary{color:var(--mint)}
+.stat-info .stat-help{display:none;position:absolute;z-index:20;top:23px;right:0;width:min(240px,70vw);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);box-shadow:0 12px 28px #0008;color:var(--text);font-size:12px;font-weight:400;line-height:1.5}
+.stat-info[open] .stat-help{display:block}
 .stat .v{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-size:22px;font-weight:700;margin-top:2px}
 .stat .s{color:var(--muted);font-size:12px;margin-top:2px}
 .pos{color:var(--mint)} .neg{color:var(--red)}
@@ -333,6 +339,7 @@ const L={
   yEndTgt:'Baki sasaran akhir tahun',yEndTgtSub:'jika sasaran dicapai setiap tempoh',yRet:'Pulangan tahun ini',yRetSub:'PnL ÷ (baki permulaan + wang masuk bersih)',
   yOnTrack:'Kedudukan berbanding laluan',yAhead:'Mendahului laluan sasaran',yBehind:'Di belakang laluan sasaran',yDone:'Tahun journal tamat. Muat turun data dan mulakan tahun baru di Tetapan.',
   balNow:'Baki semasa',balTgt:'Baki sasaran (tempoh sama)',gap:'Jurang dengan sasaran',gapNeg:'Masih ada ruang untuk kejar',gapPos:'Mendahului laluan sasaran',
+  openInfo:'Lihat penerangan untuk',infoBalNow:'Baki penutup terkini yang direkodkan. Jika belum ada baki penutup, baki permulaan journal digunakan.',infoBalTgt:'Baki yang disasarkan pada tempoh terkini berdasarkan sasaran pertumbuhan journal anda.',infoGap:'Baki semasa ditolak baki sasaran. Nilai negatif bermaksud masih di bawah sasaran; nilai positif bermaksud sudah mendahului sasaran.',infoRestMu:'Bilangan tempoh yang diklasifikasikan sebagai Rehat (tiada dagangan) dan Muhasabah (kerugian melebihi sasaran).',infoHitRate:'Peratus tempoh yang mencapai atau melebihi sasaran daripada semua tempoh yang mempunyai baki penutup.',infoUpPeriods:'Peratus tempoh yang mencatat PnL positif daripada semua tempoh yang mempunyai baki penutup.',infoAvgRet:'Purata pulangan bagi setiap tempoh yang direkodkan, dikira sebagai PnL bahagi baki pembukaan.',infoBestStreak:'Bilangan tempoh berturut-turut terbanyak yang mencapai atau melebihi sasaran. Nilai kecil di bawah menunjukkan PnL terbaik dan terburuk.',infoDdNow:'Susut nilai terkini daripada paras PnL terkumpul tertinggi yang dicatat dalam journal.',infoDdMax:'Susut nilai terbesar daripada paras PnL terkumpul tertinggi ke paras terendah selepasnya.',infoLossStreak:'Bilangan tempoh kerugian berturut-turut yang paling terkini berdasarkan tempoh berbaki penutup.',infoRiskPer:'Anggaran jumlah yang dirisikokan jika stop loss terkena, berdasarkan baki pembukaan dan tetapan risiko semasa. Ini anggaran pelan, bukan jaminan kerugian sebenar.',
   pnlAll:'PnL tahun ini',depo:'Deposit',wd:'pengeluaran',tin:'Pindah masuk',tout:'keluar',
   hitRate:'Kadar sasaran tercapai',hitOf:(a,b,p)=>`${a} daripada ${b} ${p} trade`,upPeriods:P=>`${P} untung`,avgRet:p=>`Purata pulangan setiap ${p}`,
   bestStreak:'Rekod sasaran tercapai berturut',bestWorst:(b,w)=>`Terbaik ${b} · terburuk ${w} USDT`,
@@ -385,6 +392,7 @@ const L={
   yEndTgt:'Year-end target balance',yEndTgtSub:'if every period’s target is hit',yRet:'Return this year',yRetSub:'PnL ÷ (starting balance + net money in)',
   yOnTrack:'Position vs target path',yAhead:'Ahead of the target path',yBehind:'Behind the target path',yDone:'The journal year has ended. Download your data and start a new year in Settings.',
   balNow:'Current balance',balTgt:'Target balance (same period)',gap:'Gap to target',gapNeg:'Still room to catch up',gapPos:'Ahead of the target path',
+  openInfo:'Show explanation for',infoBalNow:'The latest recorded closing balance. If no closing balance has been entered yet, the journal’s starting balance is used.',infoBalTgt:'The balance targeted for the latest period, based on your journal’s configured growth target.',infoGap:'Current balance minus target balance. A negative value is below target; a positive value is ahead of target.',infoRestMu:'Counts periods marked Rest (no trades) and Review time (loss exceeded the target).',infoHitRate:'The share of periods that met or exceeded the target, out of all periods with a recorded closing balance.',infoUpPeriods:'The share of recorded periods with positive PnL, out of all periods with a closing balance.',infoAvgRet:'Average return for each recorded period, calculated as PnL divided by opening balance.',infoBestStreak:'The longest consecutive run of periods that met or exceeded the target. The smaller line shows the best and worst period PnL.',infoDdNow:'The latest decline from the highest cumulative PnL peak recorded in the journal.',infoDdMax:'The largest decline from a cumulative PnL peak to a later low.',infoLossStreak:'The latest number of consecutive losing periods with recorded closing balances.',infoRiskPer:'The estimated amount at risk if the stop loss is hit, based on opening balance and your current risk setting. It is a plan estimate, not a guaranteed loss.',
   pnlAll:'PnL this year',depo:'Deposits',wd:'withdrawals',tin:'Transfers in',tout:'out',
   hitRate:'Target hit rate',hitOf:(a,b,p)=>`${a} of ${b} trading ${p}s`,upPeriods:P=>`Profitable ${P.toLowerCase()}`,avgRet:p=>`Average return per ${p}`,
   bestStreak:'Best target hit streak',bestWorst:(b,w)=>`Best ${b} · worst ${w} USDT`,
@@ -549,7 +557,7 @@ function renderHeader(){
 }
 
 // ------------------------------------------------------------------ summary
-function stat(k,v,cls='',s=''){return `<div class="card stat"><div class="k">${k}</div><div class="v ${cls}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`}
+function stat(k,v,cls='',s='',info=''){return `<div class="card stat"><div class="k">${k}${info?`<details class="stat-info"><summary aria-label="${T('openInfo')} ${k}" title="${T('openInfo')}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.3M8 4.9h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></summary><span class="stat-help">${T(`info${info[0].toUpperCase()}${info.slice(1)}`)}</span></details>`:''}</div><div class="v ${cls}">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`}
 function renderSummary(rows){
   const past=rows.filter(r=>!r.future), filled=rows.filter(r=>r.close!=null), last=filled[filled.length-1], cur=rows.find(r=>r.cur), w=word(), N=nPeriods();
   // yearly assessment
@@ -577,23 +585,23 @@ function renderSummary(rows){
   $('todayBox').innerHTML=cur?`<div><div class="k">${T('tgtThis',w)}</div><div class="v pos">+${fmt(cur.L)} USDT</div><div class="small muted">${pct(cur.G)}</div></div>
     <div><div class="k">${T('riskPer')}</div><div class="v">${fmt(cur.T)} USDT</div><div class="small muted">${pct(cur.H)}</div></div>
     ${SIMPLE()?'':`<div><div class="k">${T('streak')}</div><div class="v">${cnt(last?last.U:0)}</div></div>`}`:'';
-  $('statsAkaun').innerHTML=stat(T('balNow'),fmt(bal)+' USDT')+stat(T('balTgt'),fmt(tgtNow)+' USDT')+
-    stat(T('gap'),(gap>=0?'+':'')+fmt(gap)+' USDT',gap<0?'neg':'pos',gap<0?T('gapNeg'):T('gapPos'))+
-    stat(T('restMu'),`${rows.filter(r=>r.M==='Rehat').length} · ${rows.filter(r=>r.M==='Muhasabah').length}`);
+  $('statsAkaun').innerHTML=stat(T('balNow'),fmt(bal)+' USDT','','','balNow')+stat(T('balTgt'),fmt(tgtNow)+' USDT','','','balTgt')+
+    stat(T('gap'),(gap>=0?'+':'')+fmt(gap)+' USDT',gap<0?'neg':'pos',gap<0?T('gapNeg'):T('gapPos'),'gap')+
+    stat(T('restMu'),`${rows.filter(r=>r.M==='Rehat').length} · ${rows.filter(r=>r.M==='Muhasabah').length}`,'','','restMu');
   const hits=filled.filter(r=>r.M==='Sasaran tercapai').length, ups=filled.filter(r=>r.J>0).length, Ks=filled.map(r=>r.K);
   const avg=Ks.length?Ks.reduce((a,b)=>a+b,0)/Ks.length:0;
   const best=filled.length?Math.max(...filled.map(r=>r.J)):0, worst=filled.length?Math.min(...filled.map(r=>r.J)):0;
-  $('statsKonsisten').innerHTML=stat(T('hitRate'),filled.length?pct(hits/filled.length,1):'–','',T('hitOf',hits,filled.length,w))+
-    stat(T('upPeriods',Word()),filled.length?pct(ups/filled.length,1):'–')+stat(T('avgRet',w),pct(avg),sgn(avg))+
-    stat(T('bestStreak'),cnt(Math.max(0,...rows.map(r=>r.U))),'',T('bestWorst',fmt(best),fmt(worst)));
+  $('statsKonsisten').innerHTML=stat(T('hitRate'),filled.length?pct(hits/filled.length,1):'–','',T('hitOf',hits,filled.length,w),'hitRate')+
+    stat(T('upPeriods',Word()),filled.length?pct(ups/filled.length,1):'','','','upPeriods')+stat(T('avgRet',w),pct(avg),sgn(avg),'','avgRet')+
+    stat(T('bestStreak'),cnt(Math.max(0,...rows.map(r=>r.U))),'',T('bestWorst',fmt(best),fmt(worst)),'bestStreak');
   const dd=last&&last.Sdd!=null?last.Sdd:0, mdd=Math.min(0,...filled.map(r=>r.Sdd||0)), lv=last?last.V:0, wr=rows.filter(r=>r.warn).length;
-  $('statsRisiko').innerHTML=stat(T('ddNow'),pct(dd),dd<0?'neg':'')+stat(T('ddMax'),pct(mdd),mdd<0?'neg':'')+
-    stat(T('lossStreak'),cnt(lv),lv>=3?'neg':'',lv>=3?T('lossStreakHint'):'')+
-    stat(T('riskPer'),cur?fmt(cur.T)+' USDT':'–','',wr?`<span class="neg">${T('riskWarn',wr)}</span>`:(cur?pct(cur.H):''));
+  $('statsRisiko').innerHTML=stat(T('ddNow'),pct(dd),dd<0?'neg':'','','ddNow')+stat(T('ddMax'),pct(mdd),mdd<0?'neg':'','','ddMax')+
+    stat(T('lossStreak'),cnt(lv),lv>=3?'neg':'',lv>=3?T('lossStreakHint'):'','lossStreak')+
+    stat(T('riskPer'),cur?fmt(cur.T)+' USDT':'–','',wr?`<span class="neg">${T('riskWarn',wr)}</span>`:(cur?pct(cur.H):''),'riskPer');
   $('statsKonsisten').classList.toggle('hide',SIMPLE()); $('statsRisiko').classList.toggle('hide',SIMPLE());
   if(SIMPLE()){
-    $('statsAkaun').innerHTML=stat(T('hitRate'),filled.length?pct(hits/filled.length,1):'–','',T('hitOf',hits,filled.length,w))+
-      (lv>=2?stat(T('lossStreak'),cnt(lv),'neg',T('lossStreakHint')):'');
+    $('statsAkaun').innerHTML=stat(T('hitRate'),filled.length?pct(hits/filled.length,1):'–','',T('hitOf',hits,filled.length,w),'hitRate')+
+      (lv>=2?stat(T('lossStreak'),cnt(lv),'neg',T('lossStreakHint'),'lossStreak'):'');
     $('statsAkaun').className='grid '+(lv>=2?'g2':'g1');
   } else $('statsAkaun').className='grid g4';
   renderChart(rows);
