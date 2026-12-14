@@ -418,9 +418,9 @@ export const PortalPage: React.FC = () => {
     <section id="portal-page-root" ref={portalRootRef} className="py-8 sm:py-12 pb-24">
       <div className={`${resolvedTab === 'jurnal' ? 'max-w-[1600px]' : 'max-w-5xl'} mx-auto px-4 sm:px-6 lg:px-8 space-y-6`}>
         {/* Top bar inside portal */}
-        <div className="rounded-[20px] bg-[#0B1430] border border-white/[0.08] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] py-2 sm:py-3">
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-[-0.02em]">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-[-0.03em]">
               Hai, {firstWord}
             </h1>
             {resolvedCourse && <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#5CF2C0]/10 text-[#5CF2C0] border border-[#5CF2C0]/25">{resolvedCourse.toUpperCase()}</span>}

@@ -422,13 +422,13 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-white/[0.10] bg-[#0B1430] p-4 sm:p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 py-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-white">KITA Trading Journal</h2>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">KITA Trading Journal</h2>
             <p className="mt-1 max-w-2xl text-sm text-white/55">Pilih jurnal mengikut bursa dan pasaran untuk melihat rekod dagangan anda.</p>
           </div>
-          <button type="button" onClick={() => void loadGateData(true)} disabled={loading || refreshing} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 px-3 text-sm text-white/80 hover:text-white disabled:opacity-50">
+          <button type="button" onClick={() => void loadGateData(true)} disabled={loading || refreshing} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-white/65 hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
             {refreshing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Segar semula
           </button>
         </div>
@@ -437,12 +437,12 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       {error && <p role="alert" className="rounded-xl border border-red-400/25 bg-red-400/[0.06] p-3 text-sm text-red-200">{error}</p>}
 
       {journals.length > 0 && (
-        <section className="rounded-2xl border border-white/[0.10] bg-[#0B1430] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-3">
-          <h3 className="shrink-0 text-sm font-bold text-white">Jurnal anda <span className="ml-1 text-xs font-medium text-white/45">{journals.length}</span></h3>
+        <section className="border-b border-white/[0.10] pb-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <h3 className="shrink-0 text-sm font-semibold text-white/55">Jurnal anda <span className="ml-1 text-white/35">{journals.length}</span></h3>
             <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0">
             <BookOpen className="h-4 w-4 shrink-0 text-[#5CF2C0]" />
-            <select value={activeId ?? ''} onChange={(event) => { setFrameReady(false); setActiveId(event.target.value); }} aria-label="Pilih jurnal" className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/[0.10] bg-[#060B1E] px-3 text-sm font-semibold text-white focus:border-[#5CF2C0]/50 focus:outline-none">
+            <select value={activeId ?? ''} onChange={(event) => { setFrameReady(false); setActiveId(event.target.value); }} aria-label="Pilih jurnal" className="min-h-11 min-w-0 flex-1 rounded-none border-0 border-b border-white/[0.14] bg-transparent px-2 text-sm font-semibold text-white focus:border-[#5CF2C0]/70 focus:outline-none">
               {(['gate', 'bybit'] as const).map((exchange) => {
                 const exchangeJournals = journals.filter((journal) => (journal.exchange ?? 'gate') === exchange);
                 return exchangeJournals.length ? <optgroup key={exchange} label={exchange === 'gate' ? 'Gate' : 'Bybit'}>{exchangeJournals.map((journal) => <option key={journal.id} value={journal.id}>{journal.name} · {journal.market === 'spot' ? 'Spot' : 'USDT Perpetual'}</option>)}</optgroup> : null;
