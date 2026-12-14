@@ -126,6 +126,9 @@ function summarizeJournalPerformance(state: unknown, market: Journal['market'], 
 export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoToAccount }) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const snapshotTimerRef = useRef<number | null>(null);
+  const bybitRowsRef = useRef<GateDailyRow[]>([]);
+  const lastAutoBybitSyncAtRef = useRef(0);
+  const lastManualBybitRefreshRef = useRef(0);
   const [journals, setJournals] = useState<Journal[]>(() => readJournals(student.id));
   const [activeId, setActiveId] = useState<string | null>(() => readJournals(student.id)[0]?.id ?? null);
   const [showCreate, setShowCreate] = useState(false);
@@ -157,6 +160,8 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   const activeJournal = useMemo(() => journals.find((item) => item.id === activeId) ?? null, [journals, activeId]);
   const isBybitJournal = activeJournal?.exchange === 'bybit';
   const shouldLoadBybitData = isBybitJournal || (showCreate && newExchange === 'bybit');
+
+  useEffect(() => { bybitRowsRef.current = bybitRows; }, [bybitRows]);
   const keyConnected = gateKeyStatus
     ? Boolean(gateKeyStatus.connected && (!gateKeyStatus.gateUid || !account?.account_ref || gateKeyStatus.gateUid === account.account_ref))
     : null;
@@ -315,6 +320,11 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
 
   useEffect(() => {
     if (!shouldLoadBybitData) return;
+    const manualRefresh = bybitRefreshKey > lastManualBybitRefreshRef.current;
+    if (manualRefresh) lastManualBybitRefreshRef.current = bybitRefreshKey;
+    if (!manualRefresh && bybitRowsRef.current.length > 0) return;
+    if (!manualRefresh && Date.now() - lastAutoBybitSyncAtRef.current < 5 * 60 * 1000) return;
+    if (!manualRefresh) lastAutoBybitSyncAtRef.current = Date.now();
     let cancelled = false;
     setBybitLoading(true);
     setBybitError(null);
@@ -339,6 +349,26 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
     }).finally(() => { if (!cancelled) setBybitLoading(false); });
     return () => { cancelled = true; };
   }, [shouldLoadBybitData, activeId, bybitRefreshKey, student.id]);
+
+  useEffect(() => {
+    if (!isBybitJournal || !bybitAccount?.account_ref) return;
+    let cancelled = false;
+    const loadSavedBybitRows = async () => {
+      const { data, error: snapshotError } = await supabase.from('exchange_daily')
+        .select('day, balance_usdt, deposit_usdt, withdraw_usdt, volume_spot, volume_futures, fee_paid, traded, raw, updated_at')
+        .eq('platform', 'bybit')
+        .eq('account_ref', bybitAccount.account_ref)
+        .order('day', { ascending: true })
+        .limit(400);
+      if (cancelled || snapshotError || !data?.length) return;
+      setBybitRows(data as GateDailyRow[]);
+      const latest = [...data].reverse().find((row) => typeof row.updated_at === 'string')?.updated_at;
+      if (typeof latest === 'string') setBybitSyncedAt(latest);
+    };
+    void loadSavedBybitRows();
+    const timer = window.setInterval(() => { void loadSavedBybitRows(); }, 5 * 60 * 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [isBybitJournal, bybitAccount?.account_ref]);
 
   const sendToFrame = useCallback(() => {
     if (!frameRef.current?.contentWindow || !activeJournal) return;

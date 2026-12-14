@@ -21,6 +21,9 @@ verify_jwt = true
 [functions.bybit-sync]
 verify_jwt = true
 
+[functions.bybit-sync-cron]
+verify_jwt = false
+
 [auth]
 site_url = "https://bicarakrypto.com"
 additional_redirect_urls = [

@@ -1,4 +1,4 @@
-import { db, enc } from "../_shared/db.ts";
+import { db, enc, upsert } from "../_shared/db.ts";
 
 const env = (name: string) => Deno.env.get(name) ?? "";
 const encoder = new TextEncoder();
@@ -135,6 +135,7 @@ Deno.serve(async (request) => {
       updated_at: new Date(end).toISOString(),
       raw: { rowCount: row.transactions.length, transactions: row.transactions, private: { balanceSpotUsdt: balance, balanceFuturesUsdt: balance, balanceAt: new Date(end).toISOString(), source: "bybit-sync" } },
     }));
+    await upsert("exchange_daily", dailyRows.map((row) => ({ ...row, platform: "bybit", account_ref: saved.bybit_uid, balance_at: row.updated_at })), "platform,account_ref,day");
     return json(request, { dailyRows, syncedAt: new Date(end).toISOString(), bybitUid: saved.bybit_uid });
   } catch (error) {
     console.error("[bybit-sync] request failed", { stage: failureStage, error: error instanceof Error ? error.message : "unknown" });
