@@ -15,7 +15,12 @@ export const PortalLoginCard: React.FC<PortalLoginCardProps> = ({ hasAuthError }
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     setOauthInvokeError(null);
+    const returnToAdmin = window.location.pathname === '/portal/admin';
+    let markedAdminReturn = false;
     try {
+      if (returnToAdmin) {
+        try { sessionStorage.setItem('bkp-admin-portal-return', '1'); markedAdminReturn = true; } catch { /* OAuth can still proceed if session storage is blocked. */ }
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -23,10 +28,12 @@ export const PortalLoginCard: React.FC<PortalLoginCardProps> = ({ hasAuthError }
         },
       });
       if (error) {
+        if (markedAdminReturn) { try { sessionStorage.removeItem('bkp-admin-portal-return'); } catch { /* ignore */ } }
         setOauthInvokeError(error.message || 'Gagal memulakan log masuk Google.');
         setIsLoading(false);
       }
     } catch {
+      if (markedAdminReturn) { try { sessionStorage.removeItem('bkp-admin-portal-return'); } catch { /* ignore */ } }
       setOauthInvokeError('Gagal menyambung ke perkhidmatan log masuk. Sila cuba lagi.');
       setIsLoading(false);
     }

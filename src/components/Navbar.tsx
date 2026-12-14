@@ -85,8 +85,14 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* Right Action: Button "Daftar Kelas" */}
+          {/* Portal login and class registration */}
           <div className="hidden lg:flex items-center gap-4">
+            <Link
+              to="/portal"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg border border-white/[0.14] text-white/85 font-semibold text-xs sm:text-sm tracking-tight hover:border-[#5CF2C0]/60 hover:text-[#5CF2C0] transition-colors min-h-[40px]"
+            >
+              <span>Login</span>
+            </Link>
             <Link
               to="/#kelas"
               className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#5CF2C0] text-[#060B1E] font-semibold text-xs sm:text-sm tracking-tight hover:opacity-95 transition-opacity shadow-sm min-h-[40px]"
@@ -154,6 +160,13 @@ export const Navbar: React.FC = () => {
             })}
 
             <div className="pt-3 border-t border-white/[0.08] mt-2">
+              <Link
+                to="/portal"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full min-h-[46px] flex items-center justify-center py-3 rounded-lg border border-white/[0.14] text-white/85 font-semibold text-sm hover:border-[#5CF2C0]/60 hover:text-[#5CF2C0] transition-colors mb-2"
+              >
+                <span>Login</span>
+              </Link>
               <Link
                 to="/#kelas"
                 onClick={() => setMobileMenuOpen(false)}

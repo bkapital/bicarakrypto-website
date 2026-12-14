@@ -89,6 +89,7 @@ const AppContent: React.FC = () => {
       case '/hubungi':
         return <ContactPage />;
       case '/portal':
+      case '/portal/admin':
         return <PortalPage />;
       case '/polisi-privasi':
       case '/privacy-policy':

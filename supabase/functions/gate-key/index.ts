@@ -3,6 +3,8 @@ import { db, enc } from "../_shared/db.ts";
 const corsHeaders = (request: Request) => {
   const origin = request.headers.get("origin") ?? "";
   const allowed = /^https:\/\/(?:staging\.)?bicarakrypto-website\.pages\.dev$/.test(origin)
+    || origin === "http://localhost:3000"
+    || origin === "http://127.0.0.1:3000"
     || origin === "https://bicarakrypto.com"
     || origin === "https://www.bicarakrypto.com";
   return {
@@ -62,6 +64,7 @@ Deno.serve(async (request) => {
   let body: any;
   try { body = await request.json(); } catch { return json(request, { error: "Permintaan tidak sah." }, 400); }
   const action = String(body?.action ?? "status");
+  let failureStage = "student_lookup";
   try {
     const students = await db(`students?select=id,has_kita,status&user_id=eq.${enc(user.id)}&limit=1`);
     const student = students?.[0];
@@ -69,6 +72,7 @@ Deno.serve(async (request) => {
       return json(request, { error: "Akses KITA tidak ditemui untuk akaun ini." }, 403);
     }
 
+    failureStage = "saved_credential_lookup";
     const saved = await db(`gate_api_credentials?select=student_id,gate_uid,connected_at,renew_by,last_verified_at&student_id=eq.${enc(student.id)}&limit=1`);
     if (action === "status") {
       return json(request, { connected: Boolean(saved?.length), connectedAt: saved?.[0]?.connected_at ?? null, renewBy: saved?.[0]?.renew_by ?? null, gateUid: saved?.[0]?.gate_uid ?? null });
@@ -85,11 +89,13 @@ Deno.serve(async (request) => {
       return json(request, { error: "Masukkan API Key dan API Secret Gate." }, 400);
     }
 
+    failureStage = "verified_gate_uid_lookup";
     const linkedAccounts = await db(`platform_accounts?select=account_ref,status,verified&student_id=eq.${enc(student.id)}&platform=eq.gateio&status=eq.verified&verified=eq.true&limit=1`);
     const linked = linkedAccounts?.[0];
     if (!linked) return json(request, { error: "Sahkan UID Gate anda dahulu di Akaun Saya." }, 409);
 
     const path = "/api/v4/account/detail";
+    failureStage = "gate_api_verification";
     const signed = await gateSignature(apiSecret, "GET", path);
     let gateResponse: Response;
     try {
@@ -100,6 +106,7 @@ Deno.serve(async (request) => {
     } catch {
       return json(request, { error: "Gate tidak dapat dicapai sekarang. Cuba lagi sebentar lagi." }, 502);
     }
+    failureStage = "gate_response_parse";
     const gateData = await gateResponse.json().catch(() => null);
     if (!gateResponse.ok || !gateData || gateData.label) {
       return json(request, { error: "Gate menolak API Key. Semak APIv4, secret, dan permission Account read-only." }, 400);
@@ -108,15 +115,17 @@ Deno.serve(async (request) => {
       return json(request, { error: "UID dalam API Key ini tidak sepadan dengan UID Gate yang telah disahkan untuk akaun portal ini." }, 409);
     }
 
+    failureStage = "credential_encryption";
     let encrypted: { ciphertext: string; iv: string };
     try { encrypted = await encryptCredentials(apiKey, apiSecret); }
     catch { return json(request, { error: "Penyimpanan selamat belum disediakan. Hubungi pentadbir portal." }, 503); }
 
     const connectedAt = new Date();
     const renewBy = new Date(connectedAt.getTime() + 90 * 24 * 60 * 60 * 1000);
+    failureStage = "credential_storage";
     await db("gate_api_credentials?on_conflict=student_id", {
       method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
       body: JSON.stringify([{
         student_id: student.id,
         gate_uid: String(linked.account_ref),
@@ -130,6 +139,8 @@ Deno.serve(async (request) => {
     });
     return json(request, { connected: true, connectedAt: connectedAt.toISOString(), renewBy: renewBy.toISOString(), gateUid: String(linked.account_ref) });
   } catch {
+    // Log only the processing stage. Never log submitted credentials or API responses.
+    console.error("[gate-key] request failed", { stage: failureStage });
     return json(request, { error: "Permintaan gagal diproses. Cuba lagi sebentar lagi." }, 500);
   }
 });

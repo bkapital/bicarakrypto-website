@@ -9,13 +9,16 @@ import {
   getSafeHttpUrl,
   SafeTextWithLinks,
 } from './portalUtils';
-import { ExternalLink, FileText, X, ZoomIn } from 'lucide-react';
+import { ExternalLink, FileText, Plus, Search, X, ZoomIn } from 'lucide-react';
+import { isPortalAdminEmail } from './portalAccess';
 
 interface PortalContentTabProps {
   student: StudentRecord;
+  course?: 'cab' | 'kita';
 }
 
 type AudienceFilter = 'semua' | 'cab' | 'kita';
+type PostKind = 'article' | 'youtube';
 
 const PAGE_SIZE = 20;
 
@@ -139,7 +142,7 @@ const PostCard: React.FC<{
       </div>
 
       {post.title && post.title.trim() && (
-        <h3 className="text-lg sm:text-xl font-bold text-white tracking-[-0.02em] leading-snug">
+        <h3 className="portal-user-content text-lg sm:text-xl font-bold text-white tracking-[-0.02em] leading-snug">
           {post.title}
         </h3>
       )}
@@ -148,7 +151,7 @@ const PostCard: React.FC<{
         <div className="space-y-2">
           <div
             ref={bodyRef}
-            className={`text-sm text-white/80 leading-relaxed whitespace-pre-line break-words ${
+            className={`portal-user-content text-sm text-white/80 leading-relaxed whitespace-pre-line break-words ${
               expanded ? '' : 'line-clamp-6'
             }`}
           >
@@ -237,14 +240,33 @@ const PostCard: React.FC<{
   );
 };
 
-export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student }) => {
-  const [filter, setFilter] = useState<AudienceFilter>('semua');
+export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, course }) => {
+  const [filter, setFilter] = useState<AudienceFilter>(course || 'semua');
   const [posts, setPosts] = useState<ContentPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
+  const [postKind, setPostKind] = useState<PostKind>('article');
+  const [postAudience, setPostAudience] = useState<AudienceFilter>(course || (student.has_cab ? 'cab' : 'kita'));
+  const [postTitle, setPostTitle] = useState('');
+  const [postBody, setPostBody] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [kindFilter, setKindFilter] = useState<'all' | 'article' | 'video'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!cancelled && !error) setIsAdmin(isPortalAdminEmail(data.user?.email));
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const fetchPosts = useCallback(
     async (offset: number, append: boolean, activeFilter: AudienceFilter) => {
@@ -296,6 +318,10 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student }) =
   );
 
   useEffect(() => {
+    setFilter(course || 'semua');
+  }, [course]);
+
+  useEffect(() => {
     fetchPosts(0, false, filter);
   }, [filter, fetchPosts]);
 
@@ -309,18 +335,60 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student }) =
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lightboxUrl]);
 
-  const filterChips: Array<{ key: AudienceFilter; label: string }> = [
-    { key: 'semua', label: 'Semua' },
-  ];
-  if (student.has_cab) {
-    filterChips.push({ key: 'cab', label: 'CAB' });
-  }
-  if (student.has_kita) {
-    filterChips.push({ key: 'kita', label: 'KITA' });
-  }
+  const filterChips: Array<{ key: AudienceFilter; label: string }> = course
+    ? [{ key: course, label: 'Semua kandungan' }]
+    : [
+        { key: 'semua', label: 'Semua' },
+        ...(student.has_cab ? [{ key: 'cab' as const, label: 'CAB' }] : []),
+        ...(student.has_kita ? [{ key: 'kita' as const, label: 'KITA' }] : []),
+      ];
+  const visiblePosts = posts.filter((post) => {
+    const hasVideo = Array.isArray(post.media) && post.media.some((item) => item?.type === 'youtube' && extractYouTubeId(item.url));
+    const matchesKind = kindFilter === 'all' || (kindFilter === 'video' ? hasVideo : !hasVideo);
+    const needle = searchTerm.trim().toLocaleLowerCase();
+    const matchesSearch = !needle || `${post.title || ''} ${post.body || ''}`.toLocaleLowerCase().includes(needle);
+    return matchesKind && matchesSearch;
+  });
+
+  const publishPost = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const title = postTitle.trim();
+    const body = postBody.trim();
+    const validVideo = postKind !== 'youtube' || Boolean(extractYouTubeId(youtubeUrl));
+    if (!title || !validVideo) {
+      setPublishError(!title ? 'Masukkan tajuk kandungan.' : 'Masukkan pautan video YouTube yang sah.');
+      return;
+    }
+    setPublishing(true);
+    setPublishError(null);
+    try {
+      const { error } = await supabase.from('content_posts').insert({
+        audience: postAudience === 'semua' ? 'all' : postAudience,
+        title,
+        body: body || null,
+        media: postKind === 'youtube' ? [{ type: 'youtube', url: youtubeUrl.trim() }] : [],
+        published_at: new Date().toISOString(),
+        edited_at: null,
+      });
+      if (error) throw error;
+      setShowComposer(false);
+      setPostTitle('');
+      setPostBody('');
+      setYoutubeUrl('');
+      await fetchPosts(0, false, filter);
+    } catch {
+      setPublishError('Kandungan tidak dapat diterbitkan. Semak akses pentadbir dan cuba lagi.');
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-white/55">Video pembelajaran dan artikel untuk kelas anda.</p>
+        {isAdmin && <button type="button" onClick={() => { setPublishError(null); setPostAudience(course || (student.has_cab ? 'cab' : 'kita')); setShowComposer(true); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#5CF2C0] px-4 text-sm font-semibold text-[#060B1E]"><Plus className="h-4 w-4" />Terbitkan kandungan</button>}
+      </div>
       {/* Filter chips */}
       <div className="flex items-center gap-2 overflow-x-auto touch-scroll pb-1">
         {filterChips.map((chip) => {
@@ -341,6 +409,33 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student }) =
           );
         })}
       </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 overflow-x-auto touch-scroll">
+          {([{ key: 'all', label: 'Semua jenis' }, { key: 'video', label: 'Video' }, { key: 'article', label: 'Artikel' }] as const).map((item) => (
+            <button key={item.key} type="button" onClick={() => setKindFilter(item.key)} className={`min-h-9 rounded-full border px-3 text-xs font-semibold whitespace-nowrap ${kindFilter === item.key ? 'border-[#5CF2C0]/40 bg-[#5CF2C0]/10 text-[#5CF2C0]' : 'border-white/10 text-white/60 hover:text-white'}`}>{item.label}</button>
+          ))}
+        </div>
+        <label className="flex min-h-10 items-center gap-2 rounded-lg border border-white/10 bg-[#0B1430] px-3 sm:w-72">
+          <Search className="h-4 w-4 shrink-0 text-white/45" />
+          <input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Cari kandungan..." aria-label="Cari kandungan" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/40" />
+        </label>
+      </div>
+
+      {isAdmin && showComposer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowComposer(false); }}>
+          <form onSubmit={publishPost} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-white/10 bg-[#0B1430] p-5 shadow-2xl sm:p-6">
+            <div className="flex items-center justify-between"><h2 className="text-lg font-bold text-white">Terbitkan kandungan</h2><button type="button" onClick={() => setShowComposer(false)} aria-label="Tutup" className="rounded-lg p-2 text-white/60 hover:bg-white/10"><X className="h-5 w-5" /></button></div>
+            <label className="block space-y-1.5 text-sm text-white/75"><span>Jenis kandungan</span><select value={postKind} onChange={(event) => setPostKind(event.target.value as PostKind)} className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white"><option value="article">Artikel</option><option value="youtube">Video YouTube</option></select></label>
+            {!course && <label className="block space-y-1.5 text-sm text-white/75"><span>Kelas</span><select value={postAudience} onChange={(event) => setPostAudience(event.target.value as AudienceFilter)} className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white"><option value="cab">CAB</option><option value="kita">KITA</option><option value="semua">Semua pelajar</option></select></label>}
+            <label className="block space-y-1.5 text-sm text-white/75"><span>Tajuk</span><input value={postTitle} onChange={(event) => setPostTitle(event.target.value)} maxLength={180} required className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white" /></label>
+            {postKind === 'youtube' && <label className="block space-y-1.5 text-sm text-white/75"><span>Pautan YouTube</span><input type="url" value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} required placeholder="https://www.youtube.com/watch?v=..." className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white placeholder:text-white/30" /></label>}
+            <label className="block space-y-1.5 text-sm text-white/75"><span>{postKind === 'youtube' ? 'Penerangan' : 'Artikel'}</span><textarea value={postBody} onChange={(event) => setPostBody(event.target.value)} rows={postKind === 'youtube' ? 3 : 8} className="w-full rounded-lg border border-white/10 bg-[#060B1E] p-3 text-white" /></label>
+            {publishError && <p role="alert" className="text-sm text-red-300">{publishError}</p>}
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowComposer(false)} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm text-white/70">Batal</button><button type="submit" disabled={publishing} className="min-h-10 rounded-lg bg-[#5CF2C0] px-4 text-sm font-semibold text-[#060B1E] disabled:opacity-50">{publishing ? 'Menerbitkan…' : 'Terbitkan'}</button></div>
+          </form>
+        </div>
+      )}
 
       {/* Content states */}
       {loading ? (
@@ -374,18 +469,19 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student }) =
             Cuba lagi
           </button>
         </div>
-      ) : posts.length === 0 ? (
+      ) : visiblePosts.length === 0 ? (
         <div className="rounded-[20px] bg-[#0B1430] border border-white/[0.08] p-10 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto">
             <FileText className="w-6 h-6 text-[#5CF2C0]/80" />
           </div>
           <p className="text-sm text-white/65 max-w-sm mx-auto leading-relaxed">
-            Belum ada kandungan lagi. Kandungan eksklusif akan muncul di sini.
+            {posts.length === 0 ? 'Belum ada kandungan lagi. Kandungan eksklusif akan muncul di sini.' : 'Tiada kandungan sepadan dengan carian atau penapis ini.'}
           </p>
+          {hasMore && <button type="button" onClick={() => fetchPosts(posts.length, true, filter)} disabled={loadingMore} className="text-xs font-semibold text-[#5CF2C0] disabled:opacity-50">{loadingMore ? 'Memuatkan...' : 'Muat lagi'}</button>}
         </div>
       ) : (
         <div className="space-y-5">
-          {posts.map((post) => (
+          {visiblePosts.map((post) => (
             <PostCard
               key={post.id}
               post={post}

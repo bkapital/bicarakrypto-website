@@ -20,6 +20,9 @@ html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,syst
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.01em}
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
+body.portal-embed .wrap{padding-bottom:24px}
+body.portal-embed .foot{margin-top:16px}
+body.portal-embed #languageSwitch{display:none!important}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--mint),#2C7BFF);display:grid;place-items:center;color:#04122B;font-weight:800;font-family:"Inter Tight",Inter,system-ui,sans-serif}
@@ -31,6 +34,8 @@ nav.tabs button{flex:0 0 auto;border:0;background:transparent;padding:9px 16px;b
 nav.tabs button.on{background:var(--mint);color:#04122B}
 .gate-day{border:0;background:transparent;padding:0;color:var(--mint);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gate-detail{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;color:var(--text);font-size:13px;line-height:1.6}
+.gate-summary-wrap{width:fit-content;max-width:100%;margin-top:12px}
+.gate-summary-table{width:max-content;min-width:min(100%,680px);max-width:100%;table-layout:auto}
 .gate-txn-table{min-width:650px;margin-top:10px}
 .gate-txn-table th,.gate-txn-table td{text-align:left}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
@@ -63,6 +68,7 @@ tr.current td{background:rgba(92,242,192,.06)} tr.current td:first-child{backgro
 td.c{text-align:center}
 td input{width:92px;background:#FFF8DC12;border:1px solid #FFE08A55;border-radius:8px;padding:6px 8px;text-align:right}
 td input.note{width:200px;text-align:left}
+td.gate-managed{font-variant-numeric:tabular-nums}
 td input:focus,.field input:focus,.field select:focus{outline:2px solid var(--mint);outline-offset:1px}
 .inline-warn{color:var(--amber);font-size:12px}
 .field{display:flex;flex-direction:column;gap:6px}
@@ -117,7 +123,6 @@ td input:disabled{background:transparent;border-color:transparent;cursor:not-all
 .savebar{position:sticky;bottom:0;z-index:5;margin-top:14px;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px)}
 .savebar #saveState{margin-right:auto;color:var(--amber)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-#limTable tr.sel td{background:#5CF2C014}
 td input.pc{width:70px}
 
 .viewbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:-6px 0 14px}
@@ -135,22 +140,21 @@ td.ovr-c{color:var(--mint);font-weight:700}
     </div>
     <div class="row">
       <div class="row" id="badges"></div>
-      <div class="lang" role="group" aria-label="Bahasa / Language">
+      <div class="lang" id="languageSwitch" role="group" aria-label="Bahasa / Language">
         <button data-lang="ms">BM</button><button data-lang="en">EN</button>
       </div>
     </div>
   </header>
 
   <div class="banner hide" id="storageBanner" data-i="storageWarn"></div>
-  <div class="banner info hide" id="setupBanner"></div>
 
   <nav class="tabs" id="tabs">
     <button data-tab="ringkasan" class="on" data-i="tabSummary"></button>
     <button data-tab="journal" data-i="tabJournal"></button>
     <button data-tab="kalkulator" data-i="tabCalc"></button>
     <button data-tab="tetapan" data-i="tabSettings"></button>
+    <button data-tab="gate" data-i="tabGate"></button>
   </nav>
-  <div class="card" id="gateSyncPanel" style="margin-bottom:14px"></div>
   <div class="viewbar" id="viewBar"><span class="small muted" data-i="vLabel"></span><div class="lang" id="viewSw" role="group"><button data-view="simple" data-i="vSimple"></button><button data-view="adv" data-i="vAdv"></button></div></div>
 
   <!-- SUMMARY -->
@@ -241,12 +245,11 @@ td.ovr-c{color:var(--mint);font-weight:700}
       <div class="card">
         <h3 data-i="sProfile"></h3>
         <div class="grid g2">
-          <div class="field"><label for="sAlias" data-i="sAliasL"></label><input id="sAlias" maxlength="30"></div>
-          <div class="field"><label for="sAccount" data-i="sAccountL"></label><select id="sAccount"><option value="spot">Spot</option><option value="futures">Futures</option></select></div>
+          <div class="field"><label for="sAlias" data-i="sAliasL"></label><input id="sAlias" class="ro" maxlength="30" readonly aria-readonly="true"><span class="hint" data-i="sFixedHint"></span></div>
+          <div class="field"><label for="sAccount" data-i="sAccountL"></label><select id="sAccount" class="ro" disabled aria-disabled="true"><option value="spot">Spot</option><option value="futures">Futures</option></select><span class="hint" data-i="sFixedHint"></span></div>
           <div class="field"><label for="sStyle" data-i="sStyleL"></label><select id="sStyle"><option value="Scalper">Scalper</option><option value="Day trader">Day trader</option><option value="Swing trader">Swing trader</option></select><span class="hint" data-i="sStyleHint"></span></div>
           <div class="field"><label for="sStart" data-i="sStartL"></label><input id="sStart" type="date"><span class="hint" id="sStartHint"></span></div>
-          <div class="field"><label for="sBal" id="sBalLabel"></label><input id="sBal" inputmode="decimal"></div>
-          <div class="field" id="fMaxLev"><label for="sMaxLev" data-i="sMaxLevL"></label><input id="sMaxLev" inputmode="numeric"></div>
+          <div class="field"><label for="sBal" id="sBalLabel"></label><input id="sBal" class="ro" inputmode="decimal" readonly aria-readonly="true"><span class="hint" data-i="sBalHint"></span></div>
         </div>
       </div>
       <div class="card">
@@ -254,14 +257,9 @@ td.ovr-c{color:var(--mint);font-weight:700}
         <div class="grid g2">
           <div class="field" id="fTgtD"><label for="sTgtD" data-i="sTgtDL"></label><input id="sTgtD" inputmode="decimal"></div>
           <div class="field" id="fTgtW"><label for="sTgtW" data-i="sTgtWL"></label><input id="sTgtW" inputmode="decimal"></div>
-          <div class="field"><label for="sRisk" data-i="sRiskL"></label><input id="sRisk" inputmode="decimal"><span class="hint" data-i="sRiskHint"></span></div>
+          <div class="field"><label for="sRisk" data-i="sRiskL"></label><input id="sRisk" inputmode="decimal"><span class="hint" data-i="sRiskHint"></span><span id="riskValidation" class="inline-warn hide" role="alert"></span></div>
         </div>
         <p class="small muted" data-i="sTargetsNote"></p>
-      </div>
-      <div class="card">
-        <h3 data-i="sLimits"></h3>
-        <div class="tbl-wrap"><table class="rr-tbl" id="limTable"></table></div>
-        <p class="small muted" data-i="sLimitsNote"></p>
       </div>
       <div class="card">
         <h3 data-i="sData"></h3>
@@ -280,6 +278,11 @@ td.ovr-c{color:var(--mint);font-weight:700}
     </form>
   </section>
 
+  <!-- GATE DATA -->
+  <section id="tab-gate" class="hide">
+    <div class="card" id="gateSyncPanel"></div>
+  </section>
+
   <div class="foot" data-i="foot"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -289,11 +292,11 @@ td.ovr-c{color:var(--mint);font-weight:700}
 'use strict';
 // ------------------------------------------------------------------ i18n
 const L={
- ms:{appTitle:'Journal Trading KITA',tabSummary:'Ringkasan',tabJournal:'Journal',tabCalc:'Kalkulator Trade',tabSettings:'Tetapan',
+ ms:{appTitle:'Journal Trading KITA',tabSummary:'Ringkasan',tabJournal:'Journal',tabCalc:'Kalkulator Trade',tabSettings:'Tetapan',tabGate:'Sejarah dagangan',
   storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan gunakan “Muat turun backup” selalu.',
   setupFirst:'Mula di sini: isi <b>Tetapan</b> (gaya trading, tarikh mula, baki permulaan) dan tekan <b>Simpan tetapan</b>.',goSettings:'Pergi ke Tetapan',
   latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',
-  jHelp:'Isi kotak kuning sahaja. Tidak trade? Biarkan baki penutup kosong: dikira <b>Rehat</b> selepas tempoh tamat. Sasaran % dan risiko % diambil dari Tetapan; tukar di Tetapan dan data lepas kekal. Tempoh akan datang dikunci kecuali nilai akaun penutup.',
+  jHelp:'Data Gate dikemas kini setiap 5 minit. Dagangan, deposit, pengeluaran, pindahan dan baki penutup diambil daripada API baca sahaja yang disambungkan dan tidak boleh diedit di sini. Semak butiran transaksi di tab Trade History. Sasaran % dan risiko % diuruskan dalam Tetapan; perubahan tidak mengubah tempoh yang lalu.',
   jump:'Lompat ke tempoh semasa',vLabel:'Paparan',vSimple:'Ringkas',vAdv:'Lanjutan',showYear:'Tunjuk setahun penuh',hideFuture:'Sembunyi tempoh akan datang',balVsGoal:'Baki semasa vs sasaran akaun',balGoalSub:(b,g)=>`Baki ${b} · Sasaran ${g} USDT`,
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
   slLabel:'Stop loss (% dari harga masuk)',slHint:'Tetapkan dulu sebelum pilih coin',tpLabel:'Take profit (% dari harga masuk)',tpHint:'Auto: stop loss × reward',
@@ -301,11 +304,10 @@ const L={
   roeNote:'ROE = untung/rugi atas margin. Nampak besar kerana leverage, tetapi akaun anda hanya berubah ikut “% akaun”.',
   liqNote:'Anggaran paling berhati-hati (isolated margin). Jika cross margin, liquidation biasanya lebih jauh.',
   rrTitle:'Perbandingan Risk : Reward',rrSub:'(pilihan anda diserlahkan)',feeNote:'Fee & funding tidak dikira di sini. Dalam portal, fee direkod automatik dari exchange.',
-  sProfile:'Profil & akaun',sAliasL:'Nama samaran',sAccountL:'Jenis akaun',sStyleL:'Gaya trading',sStyleHint:'Scalper / Day trader = journal HARIAN (365 hari). Swing trader = journal MINGGUAN (52 minggu). Data harian & mingguan disimpan berasingan.',
-  sStartL:'Tarikh mula journal',startHint:(a,b)=>`Journal setahun: ${a} hingga ${b}`,sBalSpot:'Baki permulaan: nilai akaun spot (USDT)',sBalFut:'Baki permulaan: ekuiti futures (USDT)',sMaxLevL:'Leverage maksimum',
+  sProfile:'Profil & akaun',sAliasL:'Nama journal',sAccountL:'Jenis akaun',sFixedHint:'Ditetapkan semasa journal dicipta dan tidak boleh diubah.',sStyleL:'Gaya trading',sStyleHint:'Scalper / Day trader = journal HARIAN (365 hari). Swing trader = journal MINGGUAN (52 minggu). Data harian & mingguan disimpan berasingan.',
+  sStartL:'Tarikh mula journal',startHint:(a,b)=>`Journal setahun: ${a} hingga ${b}`,sBalSpot:'Baki permulaan Gate: nilai akaun spot (USDT)',sBalFut:'Baki permulaan Gate: ekuiti futures (USDT)',sBalHint:'Diambil daripada snapshot Gate terkini semasa journal dicipta.',
   sTargets:'Sasaran & risiko',sTgtDL:'Sasaran harian (%)',sTgtWL:'Sasaran mingguan (%)',sRiskL:'Risiko setiap trade (%)',sRiskHint:'Wajib tidak melebihi sasaran',
   sTargetsNote:'Mahu tukar? Ubah di sini dan tekan Simpan. Nilai baru berkuat kuasa mula hari/minggu semasa; data hari/minggu sebelumnya kekal dengan sasaran & risiko asal.',t_effFrom:d=>`✓ Disimpan. Sasaran & risiko baru berkuat kuasa mula ${d}; data sebelumnya tidak berubah.`,
-  sLimits:'Had bilangan trade ikut gaya',sLimitsNote:'Tiada piawaian rasmi. Cadangan ialah panduan umum; tetapkan had anda sendiri. Dalam portal, bilangan trade disemak automatik dari exchange.',
   sData:'Data',sDataNote:'Data disimpan dalam pelayar ini sahaja. Muat turun backup secara berkala dan pulihkan bila tukar peranti.',bExport:'Muat turun backup',bImport:'Pulihkan backup',
   bSave:'Simpan tetapan',bCancel:'Batal perubahan',unsaved:'● Ada perubahan belum disimpan',saved:'✓ Tetapan disimpan',
   foot:'Journal ini untuk tujuan pembelajaran & disiplin trading. Bukan nasihat kewangan.',
@@ -327,42 +329,39 @@ const L={
   noChart:'Tiada data lagi',chartAria:'Carta baki sebenar berbanding laluan sasaran',
   jTitle:(t,s)=>`Journal ${t} (${s})`,jRange:(a,b,n,p)=>`${a} – ${b} · ${n} ${p}`,now:'sekarang',optional:'pilihan',
   hd:['Tempoh mula','Ubah sasaran %','Ubah risiko %','Deposit','Pengeluaran','Nilai akaun penutup','Sasaran','Risiko','Baki pembukaan','PnL','Pulangan','Sasaran tempoh (USDT)','Status','Lebih / kurang','Baki sasaran','Drawdown','Risiko/trade (USDT)','Nota'],
-  hdFut:{3:'Pindah masuk',4:'Pindah keluar',5:'Ekuiti penutup'},hdP:w=>w?{10:'Untung Mingguan (%)',11:'Sasaran Mingguan (USDT)',13:'Atasi Sasaran Mingguan Sebanyak',14:'Sasaran Akaun Mingguan'}:{10:'Untung Harian (%)',11:'Sasaran Harian (USDT)',13:'Atasi Sasaran Harian Sebanyak',14:'Sasaran Akaun Harian'},hdExp:'Jangkaan Jumlah PnL',weekOf:n=>`Minggu ${n}`,
+  hdFut:{3:'Pindah masuk',4:'Pindah keluar',5:'Baki penutup'},hdP:w=>w?{10:'Untung Mingguan (%)',11:'Sasaran Mingguan (USDT)',13:'Atasi Sasaran Mingguan Sebanyak',14:'Sasaran Akaun Mingguan'}:{10:'Untung Harian (%)',11:'Sasaran Harian (USDT)',13:'Atasi Sasaran Harian Sebanyak',14:'Sasaran Akaun Harian'},hdExp:'Jangkaan Jumlah PnL',weekOf:n=>`Minggu ${n}`,
   legend:'Status: {hit} ≥ sasaran · {near} ≥ separuh sasaran · {up} · {ctrl} rugi tidak melebihi sasaran · {mu} rugi melebihi sasaran · {rest}',
   accBal:'Baki akaun',margin:'Margin / kos',buy:'Jumlah beli',qty:'Kuantiti coin',slPx:'Harga stop loss',tpPx:'Harga take profit',fillPx:'isi harga masuk',
   hitSL:'❌ Kena stop loss',hitTP:r=>`✅ Kena take profit (1:${r})`,ofAcc:'akaun',roeEx:'ROE di exchange',winsNeed:p=>`Trade menang untuk capai sasaran ${p} ini`,trades:'trade',trade1:'trade',
   w_sl:'Isi stop loss (%) dengan nombor.',w_slRisk:'Stop loss mesti lebih besar daripada risiko (saiz posisi akan melebihi baki).',w_riskTgt:'Risiko melebihi sasaran: akaun tidak berkembang jika selalu kena stop loss.',
-  w_lev:'Isi leverage.',w_maxLev:m=>`Leverage melebihi had anda (${m}x).`,w_liq:'Akan liquidate sebelum kena stop loss: turunkan leverage.',ok:'✓ Pelan trade selamat',
+  w_lev:'Isi leverage.',w_liq:'Akan liquidate sebelum kena stop loss: turunkan leverage.',ok:'✓ Pelan trade selamat',
   liqPx:'Anggaran harga liquidation',liqDist:'Jarak ke liquidation',
   rrHd:['R:R','Take profit (% harga)','Untung (USDT)','Untung (% akaun)','Harga take profit'],
-  limHd:['Gaya','Cadangan','Had anda','Setiap'],
-  rec:{'Scalper':'5–15 (cadangan 10)','Day trader':'1–5 (cadangan 3)','Swing trader':'1–5 (cadangan 3)'},
   t_num:'Masukkan nombor sahaja.',t_neg:'Nilai tidak boleh negatif.',t_pct:'Masukkan peratus antara 0 dan 100 (contoh 2 untuk 2%).',
-  t_riskTgt:'Risiko tidak boleh melebihi sasaran. Jika selalu kena stop loss, akaun tidak akan berkembang.',t_tgtRisk:'Sasaran tidak boleh lebih rendah daripada risiko setiap trade.',
+  t_riskTgt:'Risiko tidak boleh melebihi sasaran. Jika selalu kena stop loss, akaun tidak akan berkembang.',t_tgtRisk:'Sasaran tidak boleh lebih rendah daripada risiko setiap trade.',t_riskLive:'Risiko mesti sama atau lebih rendah daripada sasaran untuk setiap tempoh.',
   t_sl:'Stop loss: masukkan nombor sahaja (contoh 10 untuk 10%).',t_slRange:r=>`Stop loss mesti lebih besar daripada risiko (${r}) dan kurang daripada 100%.`,
   t_px:'Harga: masukkan nombor lebih daripada 0, atau biarkan kosong.',t_lev:'Leverage: nombor bulat 1 hingga 125.',t_date:'Masukkan tarikh mula.',t_gt0:'Baki permulaan mesti lebih daripada 0.',
-  t_int:'Had trade: nombor bulat 1 hingga 100.',t_future:'Tempoh ini belum bermula.',t_fix:'Sila betulkan: ',
+  t_future:'Tempoh ini belum bermula.',t_fix:'Sila betulkan: ',
   c_style:'Gaya trading ditukar: journal akan bertukar antara HARIAN dan MINGGUAN. Data setiap jenis disimpan berasingan dan tidak hilang. Teruskan?',
   c_start:'Tarikh mula ditukar: tempoh journal akan dikira semula. Data yang tidak sepadan dengan tarikh tempoh baru tidak akan dipaparkan. Teruskan?',
   t_restored:'Backup dipulihkan.',t_badFile:'Fail backup tidak sah.',
   locale:'ms-MY'},
- en:{appTitle:'KITA Trading Journal',tabSummary:'Summary',tabJournal:'Journal',tabCalc:'Trade Calculator',tabSettings:'Settings',
+ en:{appTitle:'KITA Trading Journal',tabSummary:'Summary',tabJournal:'Journal',tabCalc:'Trade Calculator',tabSettings:'Settings',tabGate:'Trade History',
   storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and use “Download backup” often.',
   setupFirst:'Start here: fill in <b>Settings</b> (trading style, start date, starting balance) and press <b>Save settings</b>.',goSettings:'Go to Settings',
   latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',
-  jHelp:'Fill in the yellow boxes only. Didn’t trade? Leave the closing balance empty: it counts as <b>Rest</b> once the period ends. Target % and risk % come from Settings; change them there and past data stays the same. Future periods are locked except for Closing account value.',
+  jHelp:'Gate data syncs every 5 minutes. Trades, deposits, withdrawals, transfers and Closing Balance are imported from your connected read-only API and cannot be edited here. Review transaction details in the Trade History tab. Target % and risk % are managed in Settings; changes do not alter past periods.',
   jump:'Jump to current period',vLabel:'View',vSimple:'Simple',vAdv:'Advanced',showYear:'Show full year',hideFuture:'Hide future periods',balVsGoal:'Current balance vs account goal',balGoalSub:(b,g)=>`Balance ${b} · Goal ${g} USDT`,
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
   slLabel:'Stop loss (% from entry price)',slHint:'Set this first, before choosing a coin',tpLabel:'Take profit (% from entry price)',tpHint:'Auto: stop loss × reward',
   pxLabel:'Entry price (optional)',pxPh:'e.g. 96000',dirLabel:'Direction',
   roeNote:'ROE = profit/loss on margin. It looks big because of leverage, but your account only changes by the “% of account”.',
   liqNote:'Most cautious estimate (isolated margin). With cross margin, liquidation is usually further away.',
-  rrTitle:'Risk : Reward comparison',rrSub:'(your choice highlighted)',feeNote:'Fees & funding are not included here. In the portal, fees are recorded automatically from the exchange.',
-  sProfile:'Profile & account',sAliasL:'Nickname',sAccountL:'Account type',sStyleL:'Trading style',sStyleHint:'Scalper / Day trader = DAILY journal (365 days). Swing trader = WEEKLY journal (52 weeks). Daily & weekly data are saved separately.',
-  sStartL:'Journal start date',startHint:(a,b)=>`One-year journal: ${a} to ${b}`,sBalSpot:'Starting balance: spot account value (USDT)',sBalFut:'Starting balance: futures equity (USDT)',sMaxLevL:'Maximum leverage',
+  rrTitle:'Risk : Reward comparison',rrSub:'(your choice highlighted)',feeNote:'Fees & funding are not included here. Fees are recorded on your exchange.',
+  sProfile:'Profile & account',sAliasL:'Journal name',sAccountL:'Account type',sFixedHint:'Set when the journal is created and cannot be changed.',sStyleL:'Trading style',sStyleHint:'Scalper / Day trader = DAILY journal (365 days). Swing trader = WEEKLY journal (52 weeks). Daily & weekly data are saved separately.',
+  sStartL:'Journal start date',startHint:(a,b)=>`One-year journal: ${a} to ${b}`,sBalSpot:'Gate starting balance: spot account value (USDT)',sBalFut:'Gate starting balance: futures equity (USDT)',sBalHint:'Taken from the latest Gate snapshot when this journal is created.',
   sTargets:'Target & risk',sTgtDL:'Daily target (%)',sTgtWL:'Weekly target (%)',sRiskL:'Risk per trade (%)',sRiskHint:'Must not exceed the target',
   sTargetsNote:'Want to change them? Edit here and press Save. New values apply from the current day/week; earlier days/weeks keep their original target & risk.',t_effFrom:d=>`✓ Saved. New target & risk apply from ${d}; earlier data is unchanged.`,
-  sLimits:'Trade count limit by style',sLimitsNote:'There is no official standard. Recommendations are a general guide; set your own limit. In the portal, trade counts are checked automatically from the exchange.',
   sData:'Data',sDataNote:'Data is saved in this browser only. Download a backup regularly and restore it when you change device.',bExport:'Download backup',bImport:'Restore backup',
   bSave:'Save settings',bCancel:'Discard changes',unsaved:'● Unsaved changes',saved:'✓ Settings saved',
   foot:'This journal is for learning & trading discipline. Not financial advice.',
@@ -383,22 +382,20 @@ const L={
   ddNow:'Current drawdown',ddMax:'Maximum drawdown',lossStreak:'Current losing streak',lossStreakHint:'Consider a short break',restMu:'Rest · Review periods',riskWarn:n=>`⚠ ${n} periods with risk above target`,
   noChart:'No data yet',chartAria:'Chart of actual balance versus target path',
   jTitle:(t,s)=>`${t[0].toUpperCase()+t.slice(1)} journal (${s})`,jRange:(a,b,n,p)=>`${a} – ${b} · ${n} ${p}s`,now:'now',optional:'optional',
-  hd:['Period start','Change target %','Change risk %','Deposit','Withdrawal','Closing account value','Target','Risk','Opening balance','PnL','Return','Period target (USDT)','Status','Above / below','Target balance','Drawdown','Risk/trade (USDT)','Notes'],
-  hdFut:{3:'Transfer in',4:'Transfer out',5:'Closing equity'},hdP:w=>w?{10:'Weekly Profit (%)',11:'Weekly Goal (USDT)',13:'Beat Weekly Goal By',14:'Weekly Account Goal'}:{10:'Daily Profit (%)',11:'Daily Goal (USDT)',13:'Beat Daily Goal By',14:'Daily Account Goal'},hdExp:'Expected Total PnL',weekOf:n=>`Week ${n}`,
+  hd:['Period start','Change target %','Change risk %','Deposit','Withdrawal','Closing Balance','Target','Risk','Opening balance','PnL','Return','Period target (USDT)','Status','Above / below','Target balance','Drawdown','Risk/trade (USDT)','Notes'],
+  hdFut:{3:'Transfer In',4:'Transfer Out',5:'Closing Balance'},hdP:w=>w?{10:'Weekly Profit (%)',11:'Weekly Goal (USDT)',13:'Beat Weekly Goal By',14:'Weekly Account Goal'}:{10:'Daily Profit (%)',11:'Daily Goal (USDT)',13:'Beat Daily Goal By',14:'Daily Account Goal'},hdExp:'Expected Total PnL',weekOf:n=>`Week ${n}`,
   legend:'Status: {hit} ≥ target · {near} ≥ half the target · {up} · {ctrl} loss not above the target · {mu} loss above the target · {rest}',
   accBal:'Account balance',margin:'Margin / cost',buy:'Buy amount',qty:'Coin quantity',slPx:'Stop loss price',tpPx:'Take profit price',fillPx:'enter entry price',
   hitSL:'❌ Stop loss hit',hitTP:r=>`✅ Take profit hit (1:${r})`,ofAcc:'of account',roeEx:'ROE on exchange',winsNeed:p=>p==='day'?'Winning trades to hit today’s target':'Winning trades to hit this week’s target',trades:'trades',trade1:'trade',
   w_sl:'Enter the stop loss (%) as a number.',w_slRisk:'Stop loss must be bigger than risk (position size would exceed the balance).',w_riskTgt:'Risk is above target: the account won’t grow if you keep hitting stop losses.',
-  w_lev:'Enter the leverage.',w_maxLev:m=>`Leverage is above your limit (${m}x).`,w_liq:'Will liquidate before the stop loss is hit: lower the leverage.',ok:'✓ Trade plan is safe',
+  w_lev:'Enter the leverage.',w_liq:'Will liquidate before the stop loss is hit: lower the leverage.',ok:'✓ Trade plan is safe',
   liqPx:'Estimated liquidation price',liqDist:'Distance to liquidation',
   rrHd:['R:R','Take profit (% price)','Profit (USDT)','Profit (% of account)','Take profit price'],
-  limHd:['Style','Recommended','Your limit','Per'],
-  rec:{'Scalper':'5–15 (suggest 10)','Day trader':'1–5 (suggest 3)','Swing trader':'1–5 (suggest 3)'},
   t_num:'Numbers only, please.',t_neg:'The value cannot be negative.',t_pct:'Enter a percentage between 0 and 100 (e.g. 2 for 2%).',
-  t_riskTgt:'Risk cannot exceed the target. If you keep hitting stop losses, the account won’t grow.',t_tgtRisk:'The target cannot be lower than the risk per trade.',
+  t_riskTgt:'Risk cannot exceed the target. If you keep hitting stop losses, the account won’t grow.',t_tgtRisk:'The target cannot be lower than the risk per trade.',t_riskLive:'Risk must be equal to or lower than the target for each period.',
   t_sl:'Stop loss: numbers only (e.g. 10 for 10%).',t_slRange:r=>`Stop loss must be bigger than risk (${r}) and below 100%.`,
   t_px:'Price: enter a number above 0, or leave it empty.',t_lev:'Leverage: a whole number from 1 to 125.',t_date:'Enter a start date.',t_gt0:'Starting balance must be above 0.',
-  t_int:'Trade limit: a whole number from 1 to 100.',t_future:'This period has not started yet.',t_fix:'Please fix: ',
+  t_future:'This period has not started yet.',t_fix:'Please fix: ',
   c_style:'Trading style changed: the journal will switch between DAILY and WEEKLY. Each type’s data is saved separately and is not lost. Continue?',
   c_start:'Start date changed: journal periods will be recalculated. Data that does not match the new period dates will not be shown. Continue?',
   t_restored:'Backup restored.',t_badFile:'Invalid backup file.',
@@ -413,21 +410,18 @@ let KEY='kitaJournal.v2', OLDKEY='kitaJournal.v1';
 let gateRows=[], gateAccountStatus='not_connected', gateAccountVerified=false, portalScope=false, selectedGateDay='';
 let STORAGE_OK=true;
 try{localStorage.setItem('__kita_test','1');STORAGE_OK=localStorage.getItem('__kita_test')==='1';localStorage.removeItem('__kita_test')}catch(e){STORAGE_OK=false}
-const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){STORAGE_OK=false}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));if(portalScope&&parent!==window)parent.postMessage({type:'bk-kita:journal-state',state:v},location.origin)}catch(e){STORAGE_OK=false}}};
 const DAY=86400000;
 function iso(ms){return new Date(ms).toISOString().slice(0,10)}
 function ms(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
 const todayISO=()=>{const d=new Date();return iso(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))};
-const LIMITS={'Scalper':10,'Day trader':3,'Swing trader':3};
 function defaults(){
-  return {configured:false,settings:{alias:'Trader KITA',account:'spot',style:'Day trader',start:todayISO(),bal0:1000,tgtDaily:0.02,tgtWeekly:0.05,risk:0.02,maxLev:10,limits:Object.assign({},LIMITS)},
+  return {configured:false,settings:{alias:'Trader KITA',account:'spot',style:'Day trader',start:todayISO(),bal0:1000,tgtDaily:0.02,tgtWeekly:0.05,risk:0.02},
     entries:{daily:{},weekly:{}},calc:{sl:0.10,rr:2,price:'',dir:'Long',lev:5}};
 }
 function normalise(d){
   const base=defaults(); if(!d||typeof d!=='object')return base;
   const out=Object.assign(base,d); out.settings=Object.assign(base.settings,d.settings||{});
-  const lim=out.settings.limits||{}; out.settings.limits={};
-  Object.keys(LIMITS).forEach(g=>{const v=lim[g];out.settings.limits[g]=typeof v==='number'?v:(v&&typeof v.trades==='number'?v.trades:LIMITS[g])});
   const e=d.entries||{};
   if(e.daily||e.weekly)out.entries={daily:e.daily||{},weekly:e.weekly||{}};
   else{out.entries={daily:{},weekly:{}};out.entries[out.settings.style==='Swing trader'?'weekly':'daily']=e}
@@ -478,12 +472,15 @@ function compute(){
     const I=!prev?st.bal0:(prev.close!=null?prev.close:null);
     const inn=future?0:(e.in||0), out=future?0:(e.out||0), close=e.close!=null?e.close:null;
     const J=close==null||I==null?null:close-I-inn+out;
-    const base=I==null?null:I+inn, K=J==null||base===0?null:J/base;
+    // Performance and the period target are measured against the opening balance.
+    // Deposits and withdrawals adjust the target closing balance, not the 2% base.
+    const base=I, K=J==null||base==null||base===0?null:J/base;
     const Lt=(close!=null||cur)&&base!=null?base*G:null;
     const N=J==null||Lt==null?null:J-Lt;
     let M='';
     if(J==null){M=close==null&&ended?'Rehat':''}else if(K>=G)M='Sasaran tercapai';else if(K>=G/2)M='Hampir capai';else if(K>0)M='Untung';else if(K>=-G)M='Rugi terkawal';else M='Muhasabah';
-    const O=((prev?prev.O:st.bal0)+inn-out)*((close==null&&ended)?1:1+G);
+    const goalOpen=I!=null?I:(prev?prev.O:st.bal0);
+    const O=goalOpen+((close==null&&ended)?0:goalOpen*G);
     netIn+=inn-out; const X=O-(st.bal0+netIn);
     if(J!=null)cum+=J;
     const P=close==null?null:cum; if(P!=null)peak=Math.max(peak,P);
@@ -506,8 +503,6 @@ function applyStatic(){
   document.querySelectorAll('.lang button[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
   $('legendStatus').innerHTML=T('legend').replace('{hit}',chip('Sasaran tercapai')).replace('{near}',chip('Hampir capai')).replace('{up}',chip('Untung')).replace('{ctrl}',chip('Rugi terkawal')).replace('{mu}',chip('Muhasabah')).replace('{rest}',chip('Rehat'));
   $('storageBanner').classList.toggle('hide',STORAGE_OK);
-  $('setupBanner').classList.toggle('hide',!!S.configured);
-  if(!S.configured)$('setupBanner').innerHTML=`${T('setupFirst')} <button class="btn" type="button" id="bGoSet">${T('goSettings')}</button>`;
 }
 function renderHeader(){
   const st=S.settings;
@@ -592,8 +587,11 @@ function renderJournal(rows){
   $('jRange').textContent=T('jRange',fmtDate(S.settings.start),fmtDate(yearEnd()),N,word());
   const hd=T('hd').slice(); if(FUT())Object.entries(T('hdFut')).forEach(([i,v])=>hd[i]=v);
   Object.entries(T('hdP',isSwing())).forEach(([i,v])=>hd[i]=v); hd.splice(15,0,T('hdExp')); hd[1]=hd[6]+' %'; hd[2]=hd[7]+' %'; hd.splice(6,2);
-  const v=x=>x==null?'':x;
-  const ORD=SIMPLE()?[0,12,6,5,7,8,9,10,16]:[...Array(17).keys()];
+  const money=x=>x==null||x===''?'':Number.isFinite(Number(x))?fmt(Number(x)):'';
+  const amountCell=(key,field,value,label,disabled='')=>portalScope
+    ? `<td class="gate-managed" aria-label="${esc(label)}">${disabled?'':(money(value)||'—')}</td>`
+    : `<td><input ${disabled} data-k="${key}" data-f="${field}" value="${disabled?'':money(value)}" aria-label="${esc(label)}"></td>`;
+  const ORD=SIMPLE()?[0,12,6,5,7,8,9,10,16]:[0,12,9,6,5,7,8,10,1,2,11,13,14,15,3,4,16];
   let lastMonth='', html='';
   rows.forEach(r=>{
     const e=r.e, dis=r.future?'disabled':'';
@@ -604,9 +602,9 @@ function renderJournal(rows){
     const C=`<td>${label}${r.cur?` <span class="pill" style="padding:1px 8px">${T('now')}</span>`:''}</td>
     <td class="${e.tgt!=null?'ovr-c':''}">${pct(r.G)}</td>
     <td class="${e.risk!=null?'ovr-c':''}">${pct(r.H)}${r.warn?' <span class="inline-warn">⚠</span>':''}</td>
-    <td><input ${dis} data-k="${r.k}" data-f="in" value="${r.future?'':v(e.in)}" aria-label="${hd[3]}"></td>
-    <td><input ${dis} data-k="${r.k}" data-f="out" value="${r.future?'':v(e.out)}" aria-label="${hd[4]}"></td>
-    <td><input data-k="${r.k}" data-f="close" value="${v(e.close)}" aria-label="${hd[5]}"></td>
+    ${amountCell(r.k,'in',e.in,hd[3],r.future?'disabled':'')}
+    ${amountCell(r.k,'out',e.out,hd[4],r.future?'disabled':'')}
+    ${amountCell(r.k,'close',e.close,hd[5],r.future?'disabled':'')}
     <td>${fmt(r.I)}</td><td class="${sgn(r.J)}">${r.J==null?'':(r.J>0?'+':'')+fmt(r.J)}</td><td class="${sgn(r.K)}">${r.K==null?'':pct(r.K)}</td>
     <td>${r.L==null?'':fmt(r.L)}</td><td class="c">${chip(r.M)}</td><td class="${sgn(r.N)}">${r.N==null?'':(r.N>0?'+':'')+fmt(r.N)}</td>
     <td>${fmt(r.O)}</td><td>${fmt(r.X)}</td><td class="${r.Sdd<0?'neg':''}">${r.Sdd==null?'':pct(r.Sdd)}</td><td>${r.T==null?'':fmt(r.T)}</td>
@@ -616,62 +614,93 @@ function renderJournal(rows){
   $('jTable').innerHTML=`<thead><tr>${ORD.map(i=>`<th>${hd[i]}</th>`).join('')}</tr></thead><tbody>${html}</tbody>`;
   $('bFuture').classList.toggle('hide',!SIMPLE()); $('bFuture').textContent=SHOWFUT?T('hideFuture'):T('showYear');
 }
-function gateValue(value){return value==null||value===''?'—':fmt(Number(value))}
-function gateText(value){return esc(value==null||value===''?'—':String(value))}
-function gateCapabilityLabel(c){
-  if(!c)return LANG==='en'?'Not checked':'Belum diperiksa';
-  if(c.ok)return LANG==='en'?'Available':'Tersedia';
-  if(c.code==='403')return LANG==='en'?'Read-only permission missing':'Kebenaran baca sahaja tiada';
-  return LANG==='en'?'Unavailable':'Tidak tersedia';
+function gateValue(value){
+  if(value==null||value==='')return '—';
+  const numeric=typeof value==='string'?value.trim().replace(/\s*USDT$/i,''):value;
+  const number=Number(numeric);
+  return Number.isFinite(number)?fmt(number):'—';
 }
+function gateText(value){return esc(value==null||value===''?'—':String(value))}
 function renderGatePanel(){
   const panel=$('gateSyncPanel');if(!panel)return;
-  const title=LANG==='en'?'Gate data for this journal':'Data Gate untuk jurnal ini';
+  const title=LANG==='en'?'Trade History':'Sejarah dagangan';
   const note=LANG==='en'?'Partner and personal account data are checked every 5 minutes. Personal data uses your read-only API key.':'Data partner dan akaun peribadi diperiksa setiap 5 minit. Data peribadi menggunakan API key baca sahaja anda.';
   const status=gateAccountVerified?(LANG==='en'?'UID verified':'UID disahkan'):(gateAccountStatus==='not_connected'?(LANG==='en'?'Gate UID not connected':'UID Gate belum disambungkan'):((LANG==='en'?'UID status: ':'Status UID: ')+gateAccountStatus));
   const futures=FUT(),volumeKey=futures?'volume_futures':'volume_spot';
-  const volumeLabel=futures?(LANG==='en'?'Futures volume':'Volum futures'):(LANG==='en'?'Spot volume':'Volum spot');
+  const volumeLabel=LANG==='en'?'Volume':'Volum';
   const priv=r=>r.raw&&r.raw.private?r.raw.private:{};
   const rows=gateRows.slice().sort((a,b)=>String(b.day).localeCompare(String(a.day)));
   const fillsFor=r=>{const a=futures?priv(r).futuresTrades:priv(r).spotTrades;return Array.isArray(a)?a:[]};
   const volumeFor=r=>(futures?priv(r).volumeFuturesUsdt:priv(r).volumeSpotUsdt)??r[volumeKey];
-  const feeFor=r=>(futures?priv(r).feesFuturesUsdt:priv(r).feesSpotUsdt)??r.fee_paid;
   const balanceFor=r=>(futures?priv(r).balanceFuturesUsdt:priv(r).balanceSpotUsdt)??r.balance_usdt;
   const activity=r=>fillsFor(r).length?(LANG==='en'?fillsFor(r).length+' fills':fillsFor(r).length+' isian'):r.traded===true?(LANG==='en'?'Reported':'Dilaporkan'):r.traded===false?(LANG==='en'?'No activity reported':'Tiada aktiviti dilaporkan'):'—';
-  const body=rows.length?rows.map(r=>'<tr><td><button type="button" class="gate-day" data-gate-day="'+esc(r.day)+'">'+esc(r.day)+'</button></td><td>'+gateValue(volumeFor(r))+'</td><td>'+gateValue(feeFor(r))+'</td><td>'+gateValue(r.deposit_usdt??priv(r).depositUsdt)+'</td><td>'+gateValue(r.withdraw_usdt??priv(r).withdrawalUsdt)+'</td><td>'+gateValue(balanceFor(r))+'</td><td>'+activity(r)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">'+(LANG==='en'?'No daily Gate records returned yet.':'Belum ada rekod harian Gate.')+'</td></tr>';
+  const transferRowsFor=r=>{const p=priv(r);return futures?(Array.isArray(p.futuresTransfers)?p.futuresTransfers:[]):(Array.isArray(p.spotTransfers)?p.spotTransfers:[])};
+  const transferSummary=(r,direction)=>{
+    let total=0,found=false;
+    for(const x of transferRowsFor(r))if(x.direction===direction&&String(x.asset||'').toUpperCase()==='USDT'){const amount=Number(x.amount);if(Number.isFinite(amount)){total+=amount;found=true}}
+    return found?gateValue(total):'—';
+  };
+  const cashValue=(r,kind)=>kind==='deposit'?gateValue(r.deposit_usdt??priv(r).depositUsdt):gateValue(r.withdraw_usdt??priv(r).withdrawalUsdt);
+  const body=rows.length?rows.map(r=>'<tr><td><button type="button" class="gate-day" data-gate-day="'+esc(r.day)+'">'+esc(r.day)+'</button></td><td>'+activity(r)+'</td><td>'+gateValue(balanceFor(r))+'</td><td>'+gateValue(volumeFor(r))+'</td>'+(futures?'':'<td>'+cashValue(r,'deposit')+'</td><td>'+cashValue(r,'withdrawal')+'</td>')+'<td>'+esc(transferSummary(r,'in'))+'</td><td>'+esc(transferSummary(r,'out'))+'</td></tr>').join(''):'<tr><td colspan="'+(futures?6:8)+'" class="muted">'+(LANG==='en'?'No daily Gate records returned yet.':'Belum ada rekod harian Gate.')+'</td></tr>';
   const selected=rows.find(r=>r.day===selectedGateDay);
   const time=value=>{const n=Number(value);if(!Number.isFinite(n))return '—';const d=new Date(n>1e12?n:n*1000);return Number.isNaN(d.getTime())?'—':d.toLocaleString(LANG==='en'?'en-MY':'ms-MY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Kuala_Lumpur'})};
-  const fills=selected?fillsFor(selected):[],caps=selected?(priv(selected).capabilities||{}):{};
+  const fills=selected?fillsFor(selected):[];
   const fillRows=fills.map(t=>{
-    if(futures)return '<tr><td>'+time(t.time)+'</td><td>'+gateText(t.pair)+'</td><td>'+gateText(t.side)+'</td><td>'+gateText(t.size)+'</td><td>'+gateText(t.closeSize)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.fee)+'</td><td>'+gateText(t.role)+'</td></tr>';
-    return '<tr><td>'+time(t.time)+'</td><td>'+gateText(String(t.pair||'').replace(/_/g,'/'))+'</td><td>'+gateText(String(t.side||'').toUpperCase())+'</td><td>'+gateText(t.amount)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.quoteAmount)+'</td><td>'+gateText(t.fee)+' '+gateText(t.feeAsset)+'</td></tr>';
+    const pair=gateText(String(t.pair||'').replace(/_/g,'/'));
+    if(futures)return '<tr><td>'+time(t.time)+'</td><td>'+pair+'</td><td>'+gateText(String(t.side||'').toUpperCase())+'</td><td>'+gateText(t.size)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.value)+'</td></tr>';
+    return '<tr><td>'+time(t.time)+'</td><td>'+pair+'</td><td>'+gateText(String(t.side||'').toUpperCase())+'</td><td>'+gateText(t.amount)+'</td><td>'+gateText(t.price)+'</td><td>'+gateText(t.quoteAmount)+'</td></tr>';
   }).join('');
   const cash=[];
-  for(const [kind,items] of [['Deposit',priv(selected||{}).deposits||[]],['Withdrawal',priv(selected||{}).withdrawals||[]]])for(const x of items)cash.push({kind,...x});
+  if(!futures)for(const [kind,items] of [['Deposit',priv(selected||{}).deposits||[]],['Withdrawal',priv(selected||{}).withdrawals||[]]])for(const x of items)cash.push({kind,...x});
   const cashHtml=cash.length?'<div style="margin-top:12px;font-weight:700">'+(LANG==='en'?'Deposits and withdrawals':'Deposit dan pengeluaran')+' ('+cash.length+')</div><div class="tbl-wrap"><table class="gate-txn-table"><thead><tr><th>'+(LANG==='en'?'Type':'Jenis')+'</th><th>'+(LANG==='en'?'Time (MYT)':'Masa (MYT)')+'</th><th>'+(LANG==='en'?'Asset':'Aset')+'</th><th>'+(LANG==='en'?'Amount':'Jumlah')+'</th><th>Status</th></tr></thead><tbody>'+cash.map(x=>'<tr><td>'+x.kind+'</td><td>'+time(x.time)+'</td><td>'+gateText(x.asset)+'</td><td>'+gateText(x.amount)+'</td><td>'+gateText(x.status)+'</td></tr>').join('')+'</tbody></table></div>':'';
-  const names={account:LANG==='en'?'Account access':'Akses akaun',spotTrades:LANG==='en'?'Spot fills':'Isian spot',futuresTrades:LANG==='en'?'USDT perpetual fills':'Isian perpetual USDT',deposits:LANG==='en'?'Deposits':'Deposit',withdrawals:LANG==='en'?'Withdrawals':'Pengeluaran',spotBalance:LANG==='en'?'Spot balance':'Baki spot',futuresBalance:LANG==='en'?'Futures equity':'Ekuiti futures'};
-  const capabilityHtml=selected?'<div class="small muted" style="margin-top:10px">'+Object.entries(names).map(([k,label])=>esc(label)+': <b>'+esc(gateCapabilityLabel(caps[k]))+'</b>').join(' · ')+'</div>':'';
-  const fillHeader=futures?'<th>Time (MYT)</th><th>Contract</th><th>Side</th><th>Size</th><th>Closed size</th><th>Price</th><th>Fee</th><th>Role</th>':'<th>Time (MYT)</th><th>Pair</th><th>Side</th><th>Base amount</th><th>Price</th><th>Quote total</th><th>Fee</th>';
-  const detail=selected?'<div class="gate-detail"><b>'+esc(selected.day)+'</b> · '+esc(volumeLabel)+': '+gateValue(volumeFor(selected))+' · '+(LANG==='en'?'Fees':'Yuran')+': '+gateValue(feeFor(selected))+' · '+(futures?'Closing futures equity':'Closing spot value')+': '+gateValue(balanceFor(selected))+'<div style="margin-top:10px;font-weight:700">'+(futures?'Gate USDT perpetual fills':'Gate spot fills')+' ('+fills.length+')</div>'+(fills.length?'<div class="tbl-wrap"><table class="gate-txn-table"><thead><tr>'+fillHeader+'</tr></thead><tbody>'+fillRows+'</tbody></table></div>':'<div class="small muted" style="margin-top:4px">No personal '+(futures?'futures':'spot')+' fills were returned for this date.</div>')+cashHtml+capabilityHtml+'<div class="small muted" style="margin-top:8px">Trade rows come from your read-only Gate API key. Personal balances are shown separately for the selected market; partner records remain daily aggregates.</div></div>':'';
-  panel.innerHTML='<div class="sec-title"><div><h3 style="margin:0">'+title+'</h3><div class="small muted" style="margin-top:4px">'+note+'</div></div><span class="pill"><b>'+esc(status)+'</b></span></div><div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Date</th><th>'+volumeLabel+'</th><th>Fees</th><th>Deposit</th><th>Withdrawal</th><th>'+(futures?'Closing equity':'Closing value')+'</th><th>Trade activity</th></tr></thead><tbody>'+body+'</tbody></table></div>'+detail;
+  const transfers=transferRowsFor(selected||{});
+  const transferHtml=transfers.length?'<div style="margin-top:12px;font-weight:700">'+(LANG==='en'?'Transfers':'Pemindahan')+' ('+transfers.length+')</div><div class="tbl-wrap"><table class="gate-txn-table"><thead><tr><th>'+(LANG==='en'?'Time (MYT)':'Masa (MYT)')+'</th><th>'+(LANG==='en'?'Direction':'Arah')+'</th><th>'+(LANG==='en'?'Asset':'Aset')+'</th><th>'+(LANG==='en'?'Amount':'Jumlah')+'</th></tr></thead><tbody>'+transfers.map(x=>'<tr><td>'+time(x.time)+'</td><td>'+((x.direction==='in')?(LANG==='en'?'Transfer in':'Pindah masuk'):(LANG==='en'?'Transfer out':'Pindah keluar'))+'</td><td>'+gateText(x.asset)+'</td><td>'+gateText(x.amount)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="small muted" style="margin-top:10px">'+(LANG==='en'?'No transfers were returned for this date.':'Tiada pemindahan diterima untuk tarikh ini.')+'</div>';
+  const fillHeader=futures?'<th>Time</th><th>Pair</th><th>Side</th><th>Size</th><th>Price (USDT)</th><th>Total Token</th>':'<th>Time</th><th>Pair</th><th>Side</th><th>Base Amount</th><th>Price (USDT)</th><th>Total Token</th>';
+  const summary=' · '+esc(LANG==='en'?'Closing Balance (USDT)':'Baki penutup (USDT)')+': '+gateValue(balanceFor(selected))+' · '+esc(LANG==='en'?'Volume (USDT)':'Volum (USDT)')+': '+gateValue(volumeFor(selected));
+  const detail=selected?'<div class="gate-detail"><b>'+esc(selected.day)+'</b>'+summary+'<div style="margin-top:10px;font-weight:700">'+(futures?'Gate USDT perpetual fills':'Gate spot fills')+' ('+fills.length+')</div>'+(fills.length?'<div class="tbl-wrap"><table class="gate-txn-table"><thead><tr>'+fillHeader+'</tr></thead><tbody>'+fillRows+'</tbody></table></div>':'<div class="small muted" style="margin-top:4px">No personal '+(futures?'futures':'spot')+' fills were returned for this date.</div>')+cashHtml+transferHtml+'</div>':'';
+  const cashHeaders=futures?'':'<th>Deposit (USDT)</th><th>Withdrawal (USDT)</th>';
+  const closingLabel=LANG==='en'?'Closing Balance (USDT)':'Baki penutup (USDT)';
+  panel.innerHTML='<div class="sec-title"><div><h3 style="margin:0">'+title+'</h3><div class="small muted" style="margin-top:4px">'+note+'</div></div><span class="pill"><b>'+esc(status)+'</b></span></div><div class="tbl-wrap gate-summary-wrap"><table class="gate-summary-table"><thead><tr><th>Date</th><th>Trade Activity</th><th>'+closingLabel+'</th><th>'+volumeLabel+' (USDT)</th>'+cashHeaders+'<th>Transfer in (USDT)</th><th>Transfer out (USDT)</th></tr></thead><tbody>'+body+'</tbody></table></div>'+detail;
 }
 $('gateSyncPanel').addEventListener('click',ev=>{const button=ev.target.closest('[data-gate-day]');if(!button)return;selectedGateDay=button.dataset.gateDay||'';renderGatePanel()});
 function mergeGateValues(){
   let changed=false; const entries=S.entries[mode()];
-  for(const row of gateRows){
+  // In the portal these fields are Gate-sourced only. Clear legacy/manual values
+  // once a verified Gate sync has returned rows, then repopulate from that data.
+  if(portalScope&&gateAccountVerified&&gateRows.length){
+    for(const entry of Object.values(entries))for(const field of ['in','out','close']){
+      if(Object.prototype.hasOwnProperty.call(entry,field)){delete entry[field];changed=true}
+    }
+  }
+  const grouped=new Map();
+  for(const row of gateRows.slice().sort((a,b)=>String(a.day).localeCompare(String(b.day)))){
     let key=row.day;
     if(isSwing()){
       const offset=ms(row.day)-ms(S.settings.start); if(offset<0)continue;
       key=iso(ms(S.settings.start)+Math.floor(offset/(7*DAY))*7*DAY);
     }
-    const e=Object.assign({},entries[key]||{});
     const privateData=row.raw?.private||{};
     const balance=FUT()?(privateData.balanceFuturesUsdt??row.balance_usdt):(privateData.balanceSpotUsdt??row.balance_usdt);
-    for(const [field,value] of [['in',row.deposit_usdt??privateData.depositUsdt],['out',row.withdraw_usdt??privateData.withdrawalUsdt],['close',balance]]){
-      const number=Number(value);
-      if(e[field]==null&&value!=null&&value!==''&&Number.isFinite(number)){e[field]=number;changed=true}
+    const values={in:row.deposit_usdt??privateData.depositUsdt,out:row.withdraw_usdt??privateData.withdrawalUsdt,close:balance};
+    let aggregate=grouped.get(key);
+    if(!aggregate){aggregate={in:0,out:0,hasIn:false,hasOut:false,close:null};grouped.set(key,aggregate)}
+    for(const field of ['in','out']){
+      const number=Number(values[field]);
+      if(values[field]!=null&&values[field]!==''&&Number.isFinite(number)){
+        aggregate[field]+=number;
+        aggregate[field==='in'?'hasIn':'hasOut']=true;
+      }
     }
-    if(changed)entries[key]=e;
+    const closing=Number(values.close);
+    if(values.close!=null&&values.close!==''&&Number.isFinite(closing))aggregate.close=closing;
+  }
+  for(const [key,aggregate] of grouped){
+    const e=Object.assign({},entries[key]||{});
+    for(const [field,value] of [['in',aggregate.hasIn?aggregate.in:null],['out',aggregate.hasOut?aggregate.out:null],['close',aggregate.close]]){
+      if(value==null){if(Object.prototype.hasOwnProperty.call(e,field)){delete e[field];changed=true}}
+      else if(!Object.is(Number(e[field]),value)){e[field]=value;changed=true}
+    }
+    if(Object.keys(e).length)entries[key]=e;else delete entries[key];
   }
   if(changed)save();
   return changed;
@@ -681,6 +710,7 @@ $('bJump').addEventListener('click',jumpToCurrent);
 $('jTable').addEventListener('change',ev=>{
   const inp=ev.target; if(!inp.dataset||!inp.dataset.k)return;
   const k=inp.dataset.k,f=inp.dataset.f,E=ENT(),e=Object.assign({},E[k]||{});
+  if(portalScope&&['in','out','close'].includes(f)){render();return}
   const rows=compute(), i=rows.findIndex(x=>x.k===k), r=rows[i], prev=rows[i-1];
   if(!r||(r.future&&f!=='close')){toast(T('t_future'));render();return}
   if(f==='note'){e.note=inp.value.slice(0,300)}
@@ -732,8 +762,7 @@ function renderCalc(rows){
   else{ if(sl<=Rk)warns.push(T('w_slRisk'));
     if(Rk>G)warns.push(T('w_riskTgt'));
     if(FUT()){ if(!lev||lev<1)warns.push(T('w_lev'));
-      else{ if(lev>S.settings.maxLev)warns.push(T('w_maxLev',S.settings.maxLev));
-        if(1/lev-0.005<=sl)warns.push(T('w_liq'));}}}
+      else if(1/lev-0.005<=sl)warns.push(T('w_liq'));}}
   $('cCheck').innerHTML=warns.length?`<div class="check bad">${warns.map(x=>'⚠ '+x).join('<br>')}</div>`:`<div class="check ok">${T('ok')}</div>`;
   if(FUT()){const d=lev?1/lev-0.005:null;$('cLiq').innerHTML=`<div class="k">${T('liqPx')}</div><div class="v">${pxOK&&d?price(px*(1-up*d)):'–'}</div><div class="k">${T('liqDist')}</div><div class="v">${d?pct(d):'–'}</div>`}
   $('rrTable').innerHTML=`<thead><tr>${T('rrHd').map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${RRS.map(r=>`<tr class="${r===rr?'sel':''}"><td>1:${r}</td><td>${valid?pct(sl*r):'–'}</td><td>+${fmt(riskAmt*r)}</td><td>+${pct(Rk*r)}</td><td>${pxOK&&valid?price(px*(1+up*sl*r)):'–'}</td></tr>`).join('')}</tbody>`;
@@ -755,21 +784,21 @@ function curGH(){const rows=compute();const r=rows.find(x=>x.cur)||rows.filter(x
 function fillSettingsForm(){
   const st=S.settings, cg=curGH();
   $('sAlias').value=st.alias;$('sAccount').value=st.account;$('sStyle').value=st.style;$('sStart').value=st.start;
-  $('sBal').value=st.bal0;$('sMaxLev').value=st.maxLev;$('sTgtD').value=+((isSwing()?st.tgtDaily:cg.G)*100).toFixed(4);$('sTgtW').value=+((isSwing()?cg.G:st.tgtWeekly)*100).toFixed(4);$('sRisk').value=+(cg.H*100).toFixed(4);
-  renderLimits(st.limits); dirty=false; formUI();
-}
-function renderLimits(lim){
-  const h=T('limHd'), rec=T('rec');
-  $('limTable').innerHTML=`<thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${['Scalper','Day trader','Swing trader'].map(g=>`<tr data-style="${g}"><td>${g}</td><td>${rec[g]}</td><td><input data-g="${g}" value="${lim[g]}" style="width:70px" inputmode="numeric" aria-label="${h[2]} ${g}"></td><td>${g==='Swing trader'?T('week'):T('day')}</td></tr>`).join('')}</tbody>`;
+  $('sBal').value=st.bal0;$('sTgtD').value=+((isSwing()?st.tgtDaily:cg.G)*100).toFixed(4);$('sTgtW').value=+((isSwing()?cg.G:st.tgtWeekly)*100).toFixed(4);$('sRisk').value=+(cg.H*100).toFixed(4);
+  dirty=false; formUI();
 }
 function formUI(){
   const sw=$('sStyle').value==='Swing trader', fut=$('sAccount').value==='futures';
-  $('fTgtD').classList.toggle('hide',sw); $('fTgtW').classList.toggle('hide',!sw); $('fMaxLev').classList.toggle('hide',!fut);
+  $('fTgtD').classList.toggle('hide',sw); $('fTgtW').classList.toggle('hide',!sw);
   $('sBalLabel').textContent=fut?T('sBalFut'):T('sBalSpot');
-  document.querySelectorAll('#limTable tr[data-style]').forEach(tr=>tr.classList.toggle('sel',tr.dataset.style===$('sStyle').value));
   const sd=$('sStart').value; if(sd){const n=sw?52:365,st=sw?7:1;$('sStartHint').textContent=T('startHint',fmtDate(sd),fmtDate(iso(ms(sd)+(n*st-1)*DAY)))}
+  const target=num($(sw?'sTgtW':'sTgtD').value), risk=num($('sRisk').value);
+  const riskTooHigh=target!=null&&risk!=null&&!Number.isNaN(target)&&!Number.isNaN(risk)&&risk>target;
+  $('riskValidation').textContent=riskTooHigh?T('t_riskLive'):'';
+  $('riskValidation').classList.toggle('hide',!riskTooHigh);
+  $('sRisk').setAttribute('aria-invalid',riskTooHigh?'true':'false');
   $('saveState').textContent=dirty?T('unsaved'):'';
-  $('bSave').disabled=!dirty; $('bCancel').disabled=!dirty;
+  $('bSave').disabled=!dirty||riskTooHigh; $('bCancel').disabled=!dirty;
 }
 function readForm(){
   const errs=[], g=id=>$(id).value;
@@ -780,9 +809,7 @@ function readForm(){
   const tgtDaily=pctOf('sTgtD'), tgtWeekly=pctOf('sTgtW'), risk=pctOf('sRisk');
   if([tgtDaily,tgtWeekly,risk].some(Number.isNaN))errs.push(T('t_pct'));
   else if(risk>(style==='Swing trader'?tgtWeekly:tgtDaily))errs.push(T('t_riskTgt'));
-  const ml=num(g('sMaxLev')); if(ml==null||Number.isNaN(ml)||!Number.isInteger(ml)||ml<1||ml>125)errs.push(T('t_lev'));
-  const limits={}; document.querySelectorAll('#limTable input[data-g]').forEach(i=>{const n=num(i.value);if(n==null||Number.isNaN(n)||!Number.isInteger(n)||n<1||n>100)errs.push(T('t_int'));limits[i.dataset.g]=n});
-  return {errs:[...new Set(errs)],settings:{alias,account,style,start,bal0,tgtDaily,tgtWeekly,risk,maxLev:ml,limits}};
+  return {errs:[...new Set(errs)],settings:{alias,account,style,start,bal0,tgtDaily,tgtWeekly,risk}};
 }
 function bindSettings(){
   $('settingsForm').addEventListener('input',e=>{if(e.target.id==='bImport')return;dirty=true;formUI()});
@@ -814,13 +841,12 @@ function bindSettings(){
   $('bCancel').addEventListener('click',()=>{fillSettingsForm()});
   $('bExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`journal-kita-${todayISO()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
   $('bImport').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.settings||!d.entries)throw 0;S=normalise(d);S.configured=true;save();render();toast(T('t_restored'))}catch(x){toast(T('t_badFile'))}};rd.readAsText(f);e.target.value=''});
-  document.addEventListener('click',e=>{if(e.target&&e.target.id==='bGoSet')document.querySelector('#tabs button[data-tab=tetapan]').click()});
 }
 
 // ------------------------------------------------------------------ tabs, language & boot
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['ringkasan','journal','kalkulator','tetapan'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
+  ['ringkasan','journal','kalkulator','tetapan','gate'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
   $('viewBar').classList.toggle('hide',!['ringkasan','journal'].includes(b.dataset.tab));
   if(b.dataset.tab==='journal')setTimeout(jumpToCurrent,0);
   try{sessionStorage.setItem('kitaTab',b.dataset.tab)}catch(x){} });
@@ -829,28 +855,77 @@ document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.cl
 function applyView(){document.querySelectorAll('#viewSw button').forEach(b=>b.classList.toggle('on',b.dataset.view===VIEW))}
 $('viewSw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.view;try{localStorage.setItem('kitaView',VIEW)}catch(x){}render();setTimeout(jumpToCurrent,0)});
 $('bFuture').addEventListener('click',()=>{SHOWFUT=!SHOWFUT;render();setTimeout(jumpToCurrent,0)});
+function reportFrameHeight(){
+  if(!portalScope)return;
+  requestAnimationFrame(()=>window.parent.postMessage({type:'bk-kita:resize',height:Math.ceil(document.documentElement.scrollHeight)},location.origin));
+}
 function render(){ applyView();
   const rows=compute(); applyStatic(); renderHeader(); renderSummary(rows); renderJournal(rows); renderCalc(rows); renderGatePanel();
-  if(!dirty)fillSettingsForm(); else {renderLimits(readForm().settings.limits);formUI()}
+  if(!dirty)fillSettingsForm(); else formUI()
   document.querySelectorAll('.fut').forEach(el=>el.classList.toggle('hide',!FUT()));
+  reportFrameHeight();
 }
-bindCalc(); bindSettings();
-render();
-try{const t=sessionStorage.getItem('kitaTab')||(S.configured?null:'tetapan');if(t){const b=document.querySelector(`#tabs button[data-tab="${t}"]`);if(b)b.click()}}catch(x){}
+let portalInitReceived=false,portalReadyAttempts=0;
+const portalReadyTimer=setInterval(()=>{
+  if(portalInitReceived||portalReadyAttempts++>=30){clearInterval(portalReadyTimer);return}
+  window.parent.postMessage({type:'bk-kita:ready'},location.origin);
+},300);
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='bk-kita:init')return;
-  const studentId=String(event.data.studentId||'').replace(/[^a-zA-Z0-9-]/g,''); if(!studentId)return;
-  KEY=`kitaJournal.v2.${studentId}`; OLDKEY=`kitaJournal.v1.${studentId}`; portalScope=true;
-  S=normalise(store.get(KEY));
-  gateRows=Array.isArray(event.data.dailyRows)?event.data.dailyRows:[];
-  gateAccountStatus=String(event.data.accountStatus||'not_connected');
-  gateAccountVerified=Boolean(event.data.accountVerified);
-  selectedGateDay=gateRows.length?String(gateRows[gateRows.length-1].day||''):'';
-  mergeGateValues();
-  render();
-  document.documentElement.classList.add('portal-ready');
+  try{
+    const studentId=String(event.data.studentId||'').replace(/[^a-zA-Z0-9-]/g,''); if(!studentId)return;
+    const journalId=String(event.data.journalId||'legacy').replace(/[^a-zA-Z0-9-]/g,'');
+    KEY=journalId==='legacy'?`kitaJournal.v2.${studentId}`:`kitaJournal.v2.${studentId}.${journalId}`;
+    OLDKEY=`kitaJournal.v1.${studentId}.${journalId}`; portalScope=true;
+    document.body.classList.add('portal-embed');
+    if(event.data.language==='en'||event.data.language==='ms'){
+      LANG=event.data.language;
+      try{localStorage.setItem('kitaLang',LANG)}catch(x){}
+      document.documentElement.lang=LANG==='en'?'en':'ms';
+    }
+    const savedJournal=store.get(KEY)||store.get(OLDKEY);
+    S=normalise(savedJournal);
+    if(event.data.marketType==='spot'||event.data.marketType==='futures')S.settings.account=event.data.marketType;
+    if(typeof event.data.journalName==='string'&&event.data.journalName.trim())S.settings.alias=event.data.journalName.trim().slice(0,40);
+    if(!savedJournal){
+      const startingBalance=Number(event.data.initialBalance);
+      S.settings.bal0=Number.isFinite(startingBalance)&&startingBalance>0?startingBalance:null;
+      save();
+    }
+    gateRows=Array.isArray(event.data.dailyRows)?event.data.dailyRows:[];
+    gateAccountStatus=String(event.data.accountStatus||'not_connected');
+    gateAccountVerified=Boolean(event.data.accountVerified);
+    selectedGateDay=gateRows.length?String(gateRows[gateRows.length-1].day||''):'';
+    mergeGateValues();
+    render();
+    store.set(S);
+    document.querySelector('.kita-init-error')?.remove();
+    portalInitReceived=true;clearInterval(portalReadyTimer);
+  }catch(error){
+    console.error('KITA journal initialization failed',error);
+    portalInitReceived=true; clearInterval(portalReadyTimer);
+    let message=document.querySelector('.kita-init-error');
+    if(!message){message=document.createElement('div');message.className='gate-detail kita-init-error';document.querySelector('.wrap')?.prepend(message)}
+    message.textContent='Jurnal tidak dapat dimulakan: '+String(error?.message||'ralat tidak diketahui');
+  }finally{
+    document.documentElement.classList.add('portal-ready');
+  }
 });
 window.parent.postMessage({type:'bk-kita:ready'},location.origin);
+// Register the portal handshake before the first render. A render-time DOM/data
+// error must not leave the iframe permanently hidden and unable to receive init.
+try{
+  bindCalc(); bindSettings();
+  render();
+  const t=sessionStorage.getItem('kitaTab')||(S.configured?null:'tetapan');
+  if(t){const b=document.querySelector(`#tabs button[data-tab="${t}"]`);if(b)b.click()}
+}catch(error){
+  console.error('KITA journal initial render failed',error);
+  document.documentElement.classList.add('portal-ready');
+  let message=document.querySelector('.kita-init-error');
+  if(!message){message=document.createElement('div');message.className='gate-detail kita-init-error';document.querySelector('.wrap')?.prepend(message)}
+  message.textContent='Jurnal gagal dimuatkan: '+String(error?.message||'ralat tidak diketahui');
+}
 })();
 
 </script>

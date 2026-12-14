@@ -14,3 +14,9 @@ verify_jwt = false
 
 [functions.gate-key]
 verify_jwt = true
+
+[functions.bybit-key]
+verify_jwt = true
+
+[functions.bybit-sync]
+verify_jwt = true

@@ -35,19 +35,21 @@ async function syncGatePrivateDay(uid:string,day:string,credential:any){
   const to=Number(range.to);
   if(from>to)return null;
   const access=await decryptGateCredentials(credential.ciphertext,credential.iv);
-  const privateData:any={capabilities:{},spotTrades:[],futuresTrades:[],deposits:[],withdrawals:[]};
+  const privateData:any={capabilities:{},spotTrades:[],futuresTrades:[],deposits:[],withdrawals:[],spotTransfers:[],futuresTransfers:[]};
   const get=async(name:string,path:string,params:Record<string,string>)=>{
     try{const result=await gatePrivateGet(access.apiKey,access.apiSecret,path,params);privateData.capabilities[name]={ok:true};return result;}
     catch(error){const msg=String(error);privateData.capabilities[name]={ok:false,code:(msg.match(/gate_http_(\d+)_/)?.[1]??(msg.includes("timeout")?"timeout":"unavailable"))};return null;}
   };
   const list=(v:any)=>Array.isArray(v)?v:[];
   // Each endpoint is read-only. The supported range is one Malaysian calendar day.
-  const [accountDetail,spotTrades,futuresTrades,deposits,withdrawals,spotAccounts,futuresAccount,totalBalance]=await Promise.all([
+  const [accountDetail,spotTrades,futuresTrades,deposits,withdrawals,spotBook,futuresBook,spotAccounts,futuresAccount,totalBalance]=await Promise.all([
     get("account","/api/v4/account/detail",{}),
     get("spotTrades","/api/v4/spot/my_trades",{from:String(from),to:String(to),limit:"1000",page:"1"}),
     get("futuresTrades","/api/v4/futures/usdt/my_trades_timerange",{from:String(from),to:String(to),limit:"1000",offset:"0"}),
     get("deposits","/api/v4/wallet/deposits",{from:String(from),to:String(to),limit:"500",offset:"0"}),
     get("withdrawals","/api/v4/wallet/withdrawals",{from:String(from),to:String(to),limit:"500",offset:"0"}),
+    get("spotTransfers","/api/v4/spot/account_book",{from:String(from),to:String(to),limit:"1000",page:"1"}),
+    get("futuresTransfers","/api/v4/futures/usdt/account_book",{from:String(from),to:String(to),type:"dnw",limit:"1000",offset:"0"}),
     get("spotBalance","/api/v4/spot/accounts",{}),
     get("futuresBalance","/api/v4/futures/usdt/accounts",{}),
     get("totalBalance","/api/v4/wallet/total_balance",{currency:"USDT"}),
@@ -57,7 +59,13 @@ async function syncGatePrivateDay(uid:string,day:string,credential:any){
   const futures=list(futuresTrades).map((x:any)=>({time:parseGateTime(x),pair:String(x.contract??""),side:(Number(x.size)>0?"BUY":Number(x.size)<0?"SELL":""),size:String(x.size??""),closeSize:String(x.close_size??""),price:String(x.price??""),value:String(x.trade_value??x.value??""),fee:String(x.fee??x.point_fee??""),role:String(x.role??"")}));
   const depositRows=list(deposits).map((x:any)=>({time:parseGateTime(x),asset:String(x.currency??""),amount:String(x.amount??""),status:String(x.status??"")}));
   const withdrawalRows=list(withdrawals).map((x:any)=>({time:parseGateTime(x),asset:String(x.currency??""),amount:String(x.amount??""),fee:String(x.fee??""),status:String(x.status??"")}));
-  privateData.spotTrades=spot;privateData.futuresTrades=futures;privateData.deposits=depositRows;privateData.withdrawals=withdrawalRows;
+  // Gate asset record codes 702/701 mean transfer to/from perpetual futures.
+  const spotTransferRows=list(spotBook).filter((x:any)=>["701","702"].includes(String(x.code))).map((x:any)=>({time:asNum(x.time??parseGateTime(x)),asset:String(x.currency??""),amount:String(Math.abs(Number(x.change)||0)),direction:String(x.code)==="702"?"in":"out",code:String(x.code),text:String(x.text??"")}));
+  // This request is already limited to Gate's dnw account-book records. Gate may put
+  // a numeric reference (rather than the word "transfer") in `text`, so classify
+  // the returned records by the signed balance change instead of searching text.
+  const futuresTransferRows=list(futuresBook).map((x:any)=>({time:asNum(x.time??parseGateTime(x)),asset:"USDT",amount:String(Math.abs(Number(x.change)||0)),direction:Number(x.change)>=0?"in":"out",text:String(x.text??"")}));
+  privateData.spotTrades=spot;privateData.futuresTrades=futures;privateData.deposits=depositRows;privateData.withdrawals=withdrawalRows;privateData.spotTransfers=spotTransferRows;privateData.futuresTransfers=futuresTransferRows;
   const totalByAsset=new Map<string,number>();
   for(const x of list(spotAccounts)){const currency=String(x.currency??"").toUpperCase(),amount=asNum(x.available);if(currency&&amount!==null)totalByAsset.set(currency,(totalByAsset.get(currency)??0)+amount+(asNum(x.locked)??0));}
   // Value spot assets only when every non-zero holding has a direct USDT ticker.
@@ -189,7 +197,7 @@ Deno.serve(async req=>{
                   const oldPrivate=oldRaw.private&&typeof oldRaw.private==="object"?oldRaw.private:{};
                   const fresh=privateResult.privateData;
                   // Keep last successful values if an endpoint is temporarily unavailable or lacks scope.
-                  for(const endpoint of ["spotTrades","futuresTrades","deposits","withdrawals"]){if(fresh.capabilities[endpoint]?.ok!==true)fresh[endpoint]=oldPrivate[endpoint]??[];}
+                  for(const endpoint of ["spotTrades","futuresTrades","deposits","withdrawals","spotTransfers","futuresTransfers"]){if(fresh.capabilities[endpoint]?.ok!==true)fresh[endpoint]=oldPrivate[endpoint]??[];}
                   for(const endpoint of ["spotBalance","futuresBalance"]){if(fresh.capabilities[endpoint]?.complete!==true){if(endpoint==="spotBalance")fresh.balanceSpotUsdt=oldPrivate.balanceSpotUsdt??null;else fresh.balanceFuturesUsdt=oldPrivate.balanceFuturesUsdt??null;}}
                   // The first sync just after Malaysia midnight is the prior day's closing snapshot.
                   // Preserve it on later 5-minute runs so yesterday is not overwritten by today's balance.
