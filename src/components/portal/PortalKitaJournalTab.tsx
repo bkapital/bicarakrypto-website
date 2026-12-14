@@ -151,7 +151,6 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   const [error, setError] = useState<string | null>(null);
   const [frameReady, setFrameReady] = useState(false);
   const [frameHeight, setFrameHeight] = useState(320);
-  const [snapshotSyncMessage, setSnapshotSyncMessage] = useState('');
 
   const activeJournal = useMemo(() => journals.find((item) => item.id === activeId) ?? null, [journals, activeId]);
   const isBybitJournal = activeJournal?.exchange === 'bybit';
@@ -165,11 +164,8 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   const syncSnapshots = useCallback(async (snapshots: Array<Record<string, unknown>>) => {
     if (!snapshots.length) return;
     try {
-      const { error: syncError } = await supabase.from('student_journal_snapshots').upsert(snapshots, { onConflict: 'student_id,journal_id' });
-      setSnapshotSyncMessage(syncError ? 'Jurnal belum dapat disegerakkan untuk paparan admin.' : 'Jurnal disegerakkan untuk paparan admin.');
-    } catch {
-      setSnapshotSyncMessage('Jurnal belum dapat disegerakkan untuk paparan admin.');
-    }
+      await supabase.from('student_journal_snapshots').upsert(snapshots, { onConflict: 'student_id,journal_id' });
+    } catch { /* Admin summary sync is best-effort and stays invisible to students. */ }
   }, []);
 
   // Sync every journal saved in this student's browser when they open the tab.
@@ -447,7 +443,6 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       </section>
 
       {error && <p role="alert" className="rounded-xl border border-red-400/25 bg-red-400/[0.06] p-3 text-sm text-red-200">{error}</p>}
-      {snapshotSyncMessage && <p role="status" className={`rounded-xl border p-3 text-sm ${snapshotSyncMessage.includes('belum') ? 'border-amber-300/20 bg-amber-300/[0.06] text-amber-100' : 'border-[#5CF2C0]/20 bg-[#5CF2C0]/[0.06] text-[#5CF2C0]'}`}>{snapshotSyncMessage}</p>}
 
       {journals.length > 0 && (
         <section className="rounded-2xl border border-white/[0.10] bg-[#0B1430] p-4 sm:p-5">
