@@ -155,6 +155,12 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
 
   const activeJournal = useMemo(() => journals.find((item) => item.id === activeId) ?? null, [journals, activeId]);
   const isBybitJournal = activeJournal?.exchange === 'bybit';
+  const keyConnected = gateKeyStatus
+    ? Boolean(gateKeyStatus.connected && (!gateKeyStatus.gateUid || !account?.account_ref || gateKeyStatus.gateUid === account.account_ref))
+    : null;
+  const bybitKeyConnected = bybitKeyStatus
+    ? Boolean(bybitKeyStatus.connected && (!bybitKeyStatus.bybitUid || !bybitAccount?.account_ref || bybitKeyStatus.bybitUid === bybitAccount.account_ref))
+    : null;
   const syncSnapshots = useCallback(async (snapshots: Array<Record<string, unknown>>) => {
     if (!snapshots.length) return;
     try {
@@ -190,13 +196,6 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
     });
     void syncSnapshots(snapshots);
   }, [account, bybitAccount, bybitError, bybitKeyConnected, bybitRows, error, journals, keyConnected, rows, student.id, syncSnapshots]);
-  const keyConnected = gateKeyStatus
-    ? Boolean(gateKeyStatus.connected && (!gateKeyStatus.gateUid || !account?.account_ref || gateKeyStatus.gateUid === account.account_ref))
-    : null;
-  const bybitKeyConnected = bybitKeyStatus
-    ? Boolean(bybitKeyStatus.connected && (!bybitKeyStatus.bybitUid || !bybitAccount?.account_ref || bybitKeyStatus.bybitUid === bybitAccount.account_ref))
-    : null;
-
   const gateBalance = (market: Journal['market']) => {
     const field = market === 'futures' ? 'balanceFuturesUsdt' : 'balanceSpotUsdt';
     for (const row of [...rows].reverse()) {
