@@ -218,7 +218,7 @@ td.ovr-c{color:var(--mint);font-weight:700}
         <div class="card steps">
           <h3><span class="num">4</span><span data-i="c4"></span></h3>
           <div class="outcome" id="cOutcome"></div>
-          <div class="small muted fut" style="margin-top:8px" data-i="roeNote"></div>
+          <div class="small muted fut" style="margin-top:8px" id="cRoeNote"></div>
           <div class="kv" style="margin-top:12px" id="cWins"></div>
         </div>
         <div class="card steps">
@@ -297,7 +297,7 @@ const L={
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
   slLabel:'Stop loss (% dari harga masuk)',slHint:'Tetapkan dulu sebelum pilih coin',tpLabel:'Take profit (% dari harga masuk)',tpHint:'Auto: stop loss × reward',
   pxLabel:'Harga masuk (pilihan)',pxPh:'contoh 96000',dirLabel:'Arah',
-  roeNote:'ROE = untung/rugi atas margin. Nampak besar kerana leverage, tetapi akaun anda hanya berubah ikut “% akaun”.',
+  roeNote:p=>`Pada leverage ini, stop loss bersamaan kira-kira ${p} daripada margin digunakan, sebelum yuran dan gelinciran harga.`,
   liqNote:'Anggaran paling berhati-hati (isolated margin). Jika cross margin, liquidation biasanya lebih jauh.',
   rrTitle:'Perbandingan Risk : Reward',rrSub:'(pilihan anda diserlahkan)',feeNote:'Fee & funding tidak dikira di sini. Dalam portal, fee direkod automatik dari exchange.',
   sProfile:'Profil & akaun',sAliasL:'Nama journal',sAccountL:'Jenis akaun',sFixedHint:'Ditetapkan semasa journal dicipta dan tidak boleh diubah.',sStyleL:'Gaya trading',sStyleHint:'Scalper / Day trader = journal HARIAN (365 hari). Swing trader = journal MINGGUAN (52 minggu). Data harian & mingguan disimpan berasingan.',
@@ -326,7 +326,7 @@ const L={
   hd:['Tempoh mula','Ubah sasaran %','Ubah risiko %','Deposit','Pengeluaran','Nilai akaun penutup','Sasaran','Risiko','Baki pembukaan','PnL','Pulangan','Sasaran tempoh (USDT)','Status','Lebih / kurang','Baki sasaran','Drawdown','Risiko/trade (USDT)','Nota'],
   hdFut:{3:'Pindah masuk',4:'Pindah keluar',5:'Baki penutup'},hdP:w=>w?{10:'Untung Mingguan (%)',11:'Sasaran Mingguan (USDT)',13:'Atasi Sasaran Mingguan Sebanyak',14:'Sasaran Akaun Mingguan'}:{10:'Untung Harian (%)',11:'Sasaran Harian (USDT)',13:'Atasi Sasaran Harian Sebanyak',14:'Sasaran Akaun Harian'},hdExp:'Jangkaan Jumlah PnL',weekOf:n=>`Minggu ${n}`,
   legend:'Status: {hit} ≥ sasaran · {near} ≥ separuh sasaran · {up} · {ctrl} rugi tidak melebihi sasaran · {mu} rugi melebihi sasaran · {rest}',
-  accBal:'Baki akaun',margin:'Margin / kos',buy:'Jumlah beli',qty:'Kuantiti coin',slPx:'Harga stop loss',tpPx:'Harga take profit',fillPx:'isi harga masuk',
+  accBal:'Baki akaun',positionSize:'Saiz posisi',margin:'Margin / kos',buy:'Jumlah beli',qty:'Kuantiti coin',slPx:'Harga stop loss',tpPx:'Harga take profit',fillPx:'isi harga masuk',
   hitSL:'❌ Kena stop loss',hitTP:r=>`✅ Kena take profit (1:${r})`,ofAcc:'akaun',roeEx:'ROE di exchange',winsNeed:p=>`Trade menang untuk capai sasaran ${p} ini`,trades:'trade',trade1:'trade',
   w_sl:'Isi stop loss (%) dengan nombor.',w_slRisk:'Stop loss mesti lebih besar daripada risiko (saiz posisi akan melebihi baki).',w_riskTgt:'Risiko melebihi sasaran: akaun tidak berkembang jika selalu kena stop loss.',
   w_lev:'Isi leverage.',w_liq:'Akan liquidate sebelum kena stop loss: turunkan leverage.',ok:'✓ Pelan trade selamat',
@@ -349,7 +349,7 @@ const L={
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
   slLabel:'Stop loss (% from entry price)',slHint:'Set this first, before choosing a coin',tpLabel:'Take profit (% from entry price)',tpHint:'Auto: stop loss × reward',
   pxLabel:'Entry price (optional)',pxPh:'e.g. 96000',dirLabel:'Direction',
-  roeNote:'ROE = profit/loss on margin. It looks big because of leverage, but your account only changes by the “% of account”.',
+  roeNote:p=>`At this leverage, the stop loss is about ${p} of used margin, before fees and slippage.`,
   liqNote:'Most cautious estimate (isolated margin). With cross margin, liquidation is usually further away.',
   rrTitle:'Risk : Reward comparison',rrSub:'(your choice highlighted)',feeNote:'Fees & funding are not included here. Fees are recorded on your exchange.',
   sProfile:'Profile & account',sAliasL:'Journal name',sAccountL:'Account type',sFixedHint:'Set when the journal is created and cannot be changed.',sStyleL:'Trading style',sStyleHint:'Scalper / Day trader = DAILY journal (365 days). Swing trader = WEEKLY journal (52 weeks). Daily & weekly data are saved separately.',
@@ -378,7 +378,7 @@ const L={
   hd:['Period start','Change target %','Change risk %','Deposit','Withdrawal','Closing Balance','Target','Risk','Opening balance','PnL','Return','Period target (USDT)','Status','Above / below','Target balance','Drawdown','Risk/trade (USDT)','Notes'],
   hdFut:{3:'Transfer In',4:'Transfer Out',5:'Closing Balance'},hdP:w=>w?{10:'Weekly Profit (%)',11:'Weekly Goal (USDT)',13:'Beat Weekly Goal By',14:'Weekly Account Goal'}:{10:'Daily Profit (%)',11:'Daily Goal (USDT)',13:'Beat Daily Goal By',14:'Daily Account Goal'},hdExp:'Expected Total PnL',weekOf:n=>`Week ${n}`,
   legend:'Status: {hit} ≥ target · {near} ≥ half the target · {up} · {ctrl} loss not above the target · {mu} loss above the target · {rest}',
-  accBal:'Account balance',margin:'Margin / cost',buy:'Buy amount',qty:'Coin quantity',slPx:'Stop loss price',tpPx:'Take profit price',fillPx:'enter entry price',
+  accBal:'Account balance',positionSize:'Position size',margin:'Margin / cost',buy:'Buy amount',qty:'Coin quantity',slPx:'Stop loss price',tpPx:'Take profit price',fillPx:'enter entry price',
   hitSL:'❌ Stop loss hit',hitTP:r=>`✅ Take profit hit (1:${r})`,ofAcc:'of account',roeEx:'ROE on exchange',winsNeed:p=>p==='day'?'Winning trades to hit today’s target':'Winning trades to hit this week’s target',trades:'trades',trade1:'trade',
   w_sl:'Enter the stop loss (%) as a number.',w_slRisk:'Stop loss must be bigger than risk (position size would exceed the balance).',w_riskTgt:'Risk is above target: the account won’t grow if you keep hitting stop losses.',
   w_lev:'Enter the leverage.',w_liq:'Will liquidate before the stop loss is hit: lower the leverage.',ok:'✓ Trade plan is safe',
@@ -739,13 +739,14 @@ function renderCalc(rows){
   $('cTP').value=valid?pct(sl*rr):'';
   const size=valid?bal*Rk/sl:null, riskAmt=bal*Rk, pxOK=px!=null&&!Number.isNaN(px)&&px>0, fill=`<span class="small muted">${T('fillPx')}</span>`;
   const ex=[];
-  if(FUT()){ex.push([T('margin'),size!=null&&lev?fmt(size/lev)+' USDT':'–']);ex.push(['Leverage',lev?lev+'x':'–'])}
+  if(FUT()){ex.push([T('positionSize'),size!=null?fmt(size)+' USDT':'–']);ex.push([T('margin'),size!=null&&lev?fmt(size/lev)+' USDT':'–']);ex.push(['Leverage',lev?lev+'x':'–'])}
   else ex.push([T('buy'),size!=null?fmt(size)+' USDT':'–']);
   ex.push([T('slPx'),pxOK&&valid?price(px*(1-up*sl)):fill]);
   ex.push([T('tpPx'),pxOK&&valid?price(px*(1+up*sl*rr)):fill]);
   $('cExchange').innerHTML=ex.map(([k,v])=>`<div class="k" style="font-size:14px;font-family:Inter,system-ui,sans-serif">${k}</div><div class="v">${v}</div>`).join('');
   const roeL=FUT()&&lev&&valid?`<div class="small muted">${T('roeEx')}: <b class="neg">${pct(-sl*lev,1)}</b></div>`:'';
   const roeW=FUT()&&lev&&valid?`<div class="small muted">${T('roeEx')}: <b class="pos">+${pct(sl*rr*lev,1)}</b></div>`:'';
+  $('cRoeNote').textContent=FUT()&&lev&&valid?T('roeNote',pct(sl*lev,1)):'';
   $('cOutcome').innerHTML=`<div class="box l"><h4>${T('hitSL')}</h4><div class="amt neg">−${fmt(riskAmt)}</div><div>USDT · <b class="neg">−${pct(Rk)}</b> ${T('ofAcc')}</div>${roeL}</div>
     <div class="box w"><h4>${T('hitTP',rr)}</h4><div class="amt pos">+${fmt(riskAmt*rr)}</div><div>USDT · <b class="pos">+${pct(Rk*rr)}</b> ${T('ofAcc')}</div>${roeW}</div>`;
   $('cWins').innerHTML=`<div class="k">${T('winsNeed',w)}</div><div class="v">${Rk>0?(n=>`${n} ${n===1?T('trade1'):T('trades')}`)(Math.ceil(G/(Rk*rr)-1e-9)):'–'}</div>`;
