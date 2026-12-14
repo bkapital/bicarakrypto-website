@@ -429,7 +429,6 @@ export const PortalPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <div data-portal-language-toggle><PortalLanguageToggle language={language} onChange={handleLanguageChange} /></div>
             {resolvedCourse && <button type="button" onClick={handleBackToCourses} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs sm:text-sm font-medium text-white/65 hover:text-white hover:border-white/25"><ArrowLeft className="h-4 w-4" /><span>Tukar kelas</span></button>}
-            <button type="button" onClick={handleSignOut} className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white/60 hover:text-white transition-colors cursor-pointer py-1.5 px-2"><LogOut className="w-4 h-4" /><span>Log keluar</span></button>
           </div>
         </div>
 
