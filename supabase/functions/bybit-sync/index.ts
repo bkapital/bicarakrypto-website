@@ -12,6 +12,7 @@ const corsHeaders = (request: Request) => {
 };
 const json = (request: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(request), "content-type": "application/json", "cache-control": "no-store" } });
 const hex = (value: Uint8Array) => [...value].map((b) => b.toString(16).padStart(2, "0")).join("");
+const malaysiaDay = (timestamp: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(timestamp));
 
 async function authenticate(request: Request) {
   const authorization = request.headers.get("authorization") ?? "";
@@ -87,7 +88,7 @@ Deno.serve(async (request) => {
     const transactions: any[] = [];
     const addTransaction = (time: unknown, source: string, amount: unknown, asset: unknown, pair = "", fee: unknown = null, feeAsset: unknown = "") => {
       const timestamp = Number(time);
-      const day = new Date(timestamp).toISOString().slice(0, 10);
+      const day = malaysiaDay(timestamp);
       const entry = { transaction_time: Number.isFinite(timestamp) ? Math.floor(timestamp / 1000) : null, currency_pair: pair, source, amount: amount == null ? null : String(amount), amount_asset: String(asset || "USDT"), fee: fee == null ? null : String(fee), fee_asset: String(feeAsset || "") };
       transactions.push({ day, entry });
     };
@@ -117,16 +118,16 @@ Deno.serve(async (request) => {
       if (entry.source === "withdraw") row.withdraw_usdt += Math.abs(amount);
     }
     for (const item of executions) {
-      const day = new Date(Number(item.execTime)).toISOString().slice(0, 10);
+      const day = malaysiaDay(Number(item.execTime));
       const row = ensure(day);
       const category = item.category || (item.isLeverage ? "linear" : "spot");
       const value = Number(item.execValue || Number(item.execQty || 0) * Number(item.execPrice || 0));
       if (category === "spot") row.volume_spot += value; else row.volume_futures += value;
       row.fee_paid += Number(item.execFee || 0);
       row.traded = true;
-      row.transactions.push({ transaction_time: Math.floor(Number(item.execTime) / 1000), currency_pair: item.symbol || "", source: "trade", amount: String(item.execQty ?? ""), amount_asset: item.side || "", fee: String(item.execFee ?? ""), fee_asset: item.feeCurrency || "" });
+      row.transactions.push({ transaction_time: Math.floor(Number(item.execTime) / 1000), currency_pair: item.symbol || "", source: "trade", market: category === "spot" ? "spot" : "futures", amount: String(item.execQty ?? ""), amount_asset: item.side || "", price: String(item.execPrice ?? ""), value: String(item.execValue ?? ""), fee: String(item.execFee ?? ""), fee_asset: item.feeCurrency || "" });
     }
-    const today = new Date(end).toISOString().slice(0, 10);
+    const today = malaysiaDay(end);
     ensure(today);
     const dailyRows = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).map((row) => ({
       day: row.day, balance_usdt: row.balance_usdt, deposit_usdt: row.deposit_usdt, withdraw_usdt: row.withdraw_usdt,

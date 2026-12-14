@@ -146,6 +146,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
   const [bybitRows, setBybitRows] = useState<GateDailyRow[]>([]);
   const [bybitSyncedAt, setBybitSyncedAt] = useState<string | null>(null);
   const [bybitLoading, setBybitLoading] = useState(false);
+  const [bybitRefreshKey, setBybitRefreshKey] = useState(0);
   const [bybitError, setBybitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -337,7 +338,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       if (!cancelled) { setBybitError(syncError instanceof Error ? syncError.message : 'Data Bybit belum dapat dimuatkan.'); setBybitRows([]); setBybitSyncedAt(null); }
     }).finally(() => { if (!cancelled) setBybitLoading(false); });
     return () => { cancelled = true; };
-  }, [shouldLoadBybitData, activeId, student.id]);
+  }, [shouldLoadBybitData, activeId, bybitRefreshKey, student.id]);
 
   const sendToFrame = useCallback(() => {
     if (!frameRef.current?.contentWindow || !activeJournal) return;
@@ -353,10 +354,10 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       journalName: activeJournal.name, exchange: activeJournal.exchange ?? 'gate', marketType: activeJournal.market,
       language,
       initialBalance,
-      accountStatus: account?.status ?? 'not_connected', accountVerified: account?.verified ?? false, dailyRows: activeJournal.exchange === 'bybit' ? bybitRows : rows,
+      accountStatus: activeJournal.exchange === 'bybit' ? bybitAccount?.status ?? 'not_connected' : account?.status ?? 'not_connected', accountVerified: activeJournal.exchange === 'bybit' ? bybitAccount?.verified ?? false : account?.verified ?? false, dailyRows: activeJournal.exchange === 'bybit' ? bybitRows : rows,
       tradeHistorySyncedAt: activeJournal.exchange === 'bybit' ? bybitSyncedAt : null,
     }, window.location.origin);
-  }, [account, activeJournal, bybitRows, bybitSyncedAt, frameReady, language, rows, student.id]);
+  }, [account, activeJournal, bybitAccount, bybitRows, bybitSyncedAt, frameReady, language, rows, student.id]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -432,8 +433,8 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">KITA Trading Journal</h2>
             <p className="mt-1 max-w-2xl text-sm text-white/55">Pilih jurnal mengikut bursa dan pasaran untuk melihat rekod dagangan anda.</p>
           </div>
-          <button type="button" onClick={() => void loadGateData(true)} disabled={loading || refreshing} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-white/65 hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
-            {refreshing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Segar semula
+          <button type="button" onClick={() => isBybitJournal ? setBybitRefreshKey((key) => key + 1) : void loadGateData(true)} disabled={loading || refreshing || bybitLoading} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm text-white/65 hover:bg-white/[0.05] hover:text-white disabled:opacity-50">
+            {refreshing || bybitLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Segar semula
           </button>
         </div>
       </section>
