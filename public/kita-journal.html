@@ -204,6 +204,7 @@ td.ovr-c{color:var(--mint);font-weight:700}
             <div class="field"><label data-i="slLabel"></label><input id="cSL" inputmode="decimal"><span class="hint" data-i="slHint"></span></div>
             <div class="field"><label>Risk : Reward</label><select id="cRR"></select></div>
             <div class="field"><label data-i="tpLabel"></label><input id="cTP" class="ro" readonly><span class="hint" data-i="tpHint"></span></div>
+            <div class="field" style="grid-column:1/-1"><label data-i="marketPair"></label><datalist id="cSymbolOptions"></datalist><div class="row" style="gap:8px"><input id="cSymbol" list="cSymbolOptions" autocomplete="off"><button type="button" class="btn" id="cRefreshPrice" data-i="refreshPrice"></button></div><span class="hint" id="cMarketStatus"></span></div>
             <div class="field"><label data-i="pxLabel"></label><input id="cPX" inputmode="decimal"></div>
             <div class="field fut"><label data-i="dirLabel"></label><select id="cDir"><option value="Long">Long</option><option value="Short">Short</option></select></div>
             <div class="field fut"><label>Leverage</label><input id="cLev" inputmode="numeric"></div>
@@ -296,7 +297,7 @@ const L={
   jump:'Lompat ke tempoh semasa',vLabel:'Paparan',vSimple:'Ringkas',vAdv:'Lanjutan',showYear:'Tunjuk setahun penuh',hideFuture:'Sembunyi tempoh akan datang',balVsGoal:'Baki semasa vs sasaran akaun',balGoalSub:(b,g)=>`Baki ${b} · Sasaran ${g} USDT`,
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
   slLabel:'Stop loss (% dari harga masuk)',slHint:'Tetapkan dulu sebelum pilih coin',tpLabel:'Take profit (% dari harga masuk)',tpHint:'Auto: stop loss × reward',
-  pxLabel:'Harga masuk (pilihan)',pxPh:'contoh 96000',dirLabel:'Arah',
+  pxLabel:'Harga masuk (pilihan)',pxPh:'contoh 96000',marketPair:'Pilih token / pasangan',marketPairPh:'contoh BTC/USDT',refreshPrice:'Segar harga',marketLoading:'Memuatkan harga pasaran…',marketError:'Harga pasaran tidak dapat dimuatkan. Cuba segar semula.',marketNoPair:'Pasangan tidak ditemui untuk exchange dan pasaran ini.',marketReady:(s,p)=>`Harga ${s}: ${p} USDT · segar semula untuk kemas kini.`,dirLabel:'Arah',
   roeNote:p=>`Pada leverage ini, stop loss bersamaan kira-kira ${p} daripada margin digunakan, sebelum yuran dan gelinciran harga.`,
   liqNote:'Anggaran paling berhati-hati (isolated margin). Jika cross margin, liquidation biasanya lebih jauh.',
   rrTitle:'Perbandingan Risk : Reward',rrSub:'(pilihan anda diserlahkan)',feeNote:'Fee & funding tidak dikira di sini. Dalam portal, fee direkod automatik dari exchange.',
@@ -348,7 +349,7 @@ const L={
   jump:'Jump to current period',vLabel:'View',vSimple:'Simple',vAdv:'Advanced',showYear:'Show full year',hideFuture:'Hide future periods',balVsGoal:'Current balance vs account goal',balGoalSub:(b,g)=>`Balance ${b} · Goal ${g} USDT`,
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
   slLabel:'Stop loss (% from entry price)',slHint:'Set this first, before choosing a coin',tpLabel:'Take profit (% from entry price)',tpHint:'Auto: stop loss × reward',
-  pxLabel:'Entry price (optional)',pxPh:'e.g. 96000',dirLabel:'Direction',
+  pxLabel:'Entry price (optional)',pxPh:'e.g. 96000',marketPair:'Choose token / pair',marketPairPh:'e.g. BTC/USDT',refreshPrice:'Refresh price',marketLoading:'Loading market prices…',marketError:'Could not load market prices. Try refreshing.',marketNoPair:'Pair not found for this exchange and market.',marketReady:(s,p)=>`${s} price: ${p} USDT · refresh to update.`,dirLabel:'Direction',
   roeNote:p=>`At this leverage, the stop loss is about ${p} of used margin, before fees and slippage.`,
   liqNote:'Most cautious estimate (isolated margin). With cross margin, liquidation is usually further away.',
   rrTitle:'Risk : Reward comparison',rrSub:'(your choice highlighted)',feeNote:'Fees & funding are not included here. Fees are recorded on your exchange.',
@@ -400,6 +401,7 @@ const T=(k,...a)=>{const v=(L[LANG][k]!==undefined?L[LANG][k]:L.ms[k]);return ty
 // ------------------------------------------------------------------ storage
 let KEY='kitaJournal.v2', OLDKEY='kitaJournal.v1';
 let gateRows=[], gateAccountStatus='not_connected', gateAccountVerified=false, portalScope=false, selectedGateDay='';
+let marketExchange='gate', calcMarketList=[], calcMarketKey='', calcMarketRequest=0, calcMarketLoading=false, calcMarketError=false;
 let STORAGE_OK=true;
 try{localStorage.setItem('__kita_test','1');STORAGE_OK=localStorage.getItem('__kita_test')==='1';localStorage.removeItem('__kita_test')}catch(e){STORAGE_OK=false}
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v));if(portalScope&&parent!==window)parent.postMessage({type:'bk-kita:journal-state',state:v},location.origin)}catch(e){STORAGE_OK=false}}};
@@ -492,6 +494,7 @@ function applyStatic(){
   document.title=T('appTitle');
   document.querySelectorAll('[data-i]').forEach(el=>{const v=T(el.dataset.i);if(el.dataset.html)el.innerHTML=v;else el.textContent=v});
   $('cPX').placeholder=T('pxPh');
+  $('cSymbol').placeholder=T('marketPairPh');
   document.querySelectorAll('.lang button[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
   $('legendStatus').innerHTML=T('legend').replace('{hit}',chip('Sasaran tercapai')).replace('{near}',chip('Hampir capai')).replace('{up}',chip('Untung')).replace('{ctrl}',chip('Rugi terkawal')).replace('{mu}',chip('Muhasabah')).replace('{rest}',chip('Rehat'));
   $('storageBanner').classList.toggle('hide',STORAGE_OK);
@@ -727,6 +730,39 @@ $('jTable').addEventListener('change',ev=>{
 
 // ------------------------------------------------------------------ calculator
 const RRS=[1,1.5,2,2.5,3,4,5];
+async function loadCalcMarkets(force=false){
+  const key=`${marketExchange}:${S.settings.account}`;
+  if(!force&&calcMarketKey===key&&calcMarketList.length)return calcMarketList;
+  const request=++calcMarketRequest;calcMarketKey=key;calcMarketLoading=true;calcMarketError=false;$('cMarketStatus').textContent=T('marketLoading');
+  try{
+    let rows=[];
+    if(marketExchange==='bybit'){
+      const category=S.settings.account==='futures'?'linear':'spot';
+      let response=null,lastError=null;
+      for(const host of ['api.bybit.com','api.bytick.com']){try{const r=await fetch(`https://${host}/v5/market/tickers?category=${category}`,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('HTTP '+r.status);const payload=await r.json();if(Number(payload.retCode)!==0)throw new Error(payload.retMsg||'Bybit market data error');response=payload;break}catch(error){lastError=error}}
+      if(!response)throw lastError||new Error('Bybit market data unavailable');
+      rows=(response.result?.list||[]).map(r=>({raw:r.symbol,price:Number(r.lastPrice)}));
+    }else{
+      const endpoint=S.settings.account==='futures'?'https://api.gateio.ws/api/v4/futures/usdt/tickers':'https://api.gateio.ws/api/v4/spot/tickers';
+      rows=await fetch(endpoint,{signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(data=>data.map(r=>({raw:r.currency_pair||r.contract,price:Number(r.last)})));
+    }
+    const markets=rows.map(r=>{const compact=String(r.raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return {symbol:compact.endsWith('USDT')?`${compact.slice(0,-4)}/USDT`:'',price:r.price}}).filter(r=>r.symbol&&Number.isFinite(r.price)&&r.price>0);
+    const unique=[...new Map(markets.map(m=>[m.symbol,m])).values()].sort((a,b)=>a.symbol.localeCompare(b.symbol));
+    if(request!==calcMarketRequest)return [];
+    calcMarketLoading=false;calcMarketError=false;calcMarketList=unique;$('cSymbolOptions').innerHTML=unique.map(m=>`<option value="${m.symbol}"></option>`).join('');
+    const selected=$('cSymbol').value||S.calc.symbol||'';
+    if(selected)applyCalcMarket(selected);
+    else $('cMarketStatus').textContent='';
+    return unique;
+  }catch(error){if(request===calcMarketRequest){calcMarketLoading=false;calcMarketError=true;$('cMarketStatus').textContent=T('marketError')}return []}
+}
+function applyCalcMarket(value){
+  const symbol=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const market=calcMarketList.find(m=>m.symbol.replace(/[^A-Z0-9]/g,'')===symbol);
+  if(!market){$('cMarketStatus').textContent=value?T('marketNoPair'):'';return}
+  S.calc.symbol=market.symbol;S.calc.price=String(market.price);$('cSymbol').value=market.symbol;$('cPX').value=S.calc.price;
+  $('cMarketStatus').textContent=T('marketReady',market.symbol,price(market.price));save();renderCalc(compute());
+}
 function renderCalc(rows){
   const filled=rows.filter(r=>r.close!=null), last=filled[filled.length-1], cur=rows.find(r=>r.cur)||rows.filter(r=>!r.future).pop()||rows[0];
   const bal=last?last.close:S.settings.bal0, G=cur.G, Rk=cur.H, c=S.calc, w=word();
@@ -734,6 +770,9 @@ function renderCalc(rows){
   if(document.activeElement!==$('cSL'))$('cSL').value=c.sl!=null?+(c.sl*100).toFixed(4):'';
   $('cRR').innerHTML=RRS.map(r=>`<option value="${r}" ${r===c.rr?'selected':''}>1:${r}</option>`).join('');
   if(document.activeElement!==$('cPX'))$('cPX').value=c.price??'';
+  if(document.activeElement!==$('cSymbol'))$('cSymbol').value=c.symbol??'';
+  const selectedPair=calcMarketList.find(m=>m.symbol.replace(/[^A-Z0-9]/g,'')===String(c.symbol||'').toUpperCase().replace(/[^A-Z0-9]/g,''));
+  $('cMarketStatus').textContent=calcMarketLoading?T('marketLoading'):selectedPair?T('marketReady',selectedPair.symbol,price(selectedPair.price)):calcMarketError?T('marketError'):'';
   $('cDir').value=c.dir; if(document.activeElement!==$('cLev'))$('cLev').value=c.lev??'';
   const sl=c.sl, rr=c.rr, px=num(c.price), lev=c.lev, up=FUT()&&c.dir==='Short'?-1:1, valid=sl>0&&sl<1;
   $('cTP').value=valid?pct(sl*rr):'';
@@ -766,6 +805,8 @@ function bindCalc(){
     if(n/100<=Rk||n>=100){toast(T('t_slRange',pct(Rk)));renderCalc(rows);return}
     S.calc.sl=n/100;save();renderCalc(rows)});
   $('cRR').addEventListener('change',e=>{S.calc.rr=Number(e.target.value);save();renderCalc(compute())});
+  $('cSymbol').addEventListener('change',e=>{if(!e.target.value){S.calc.symbol='';save();$('cMarketStatus').textContent='';return}applyCalcMarket(e.target.value)});
+  $('cRefreshPrice').addEventListener('click',()=>void loadCalcMarkets(true));
   $('cPX').addEventListener('change',e=>{const n=num(e.target.value);if(n!=null&&(Number.isNaN(n)||n<=0)){toast(T('t_px'));renderCalc(compute());return}S.calc.price=n==null?'':n;save();renderCalc(compute())});
   $('cDir').addEventListener('change',e=>{S.calc.dir=e.target.value;save();renderCalc(compute())});
   $('cLev').addEventListener('change',e=>{const n=num(e.target.value);if(n==null||Number.isNaN(n)||n<1||n>125||!Number.isInteger(n)){toast(T('t_lev'));renderCalc(compute());return}S.calc.lev=n;save();renderCalc(compute())});
@@ -841,6 +882,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   ['ringkasan','journal','kalkulator','tetapan','gate'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab));
   $('viewBar').classList.toggle('hide',!['ringkasan','journal'].includes(b.dataset.tab));
   if(b.dataset.tab==='journal')setTimeout(jumpToCurrent,0);
+  if(b.dataset.tab==='kalkulator')void loadCalcMarkets();
   try{sessionStorage.setItem('kitaTab',b.dataset.tab)}catch(x){} });
 document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LANG=b.dataset.lang;try{localStorage.setItem('kitaLang',LANG)}catch(x){}
   const keep=dirty?readForm().settings:null; render(); if(keep){/* keep unsaved form values when switching language */}});
@@ -877,6 +919,7 @@ window.addEventListener('message',event=>{
     }
     const savedJournal=store.get(KEY)||store.get(OLDKEY);
     S=normalise(savedJournal);
+    marketExchange=event.data.exchange==='bybit'?'bybit':'gate';calcMarketKey='';calcMarketList=[];calcMarketRequest++;calcMarketLoading=false;calcMarketError=false;$('cSymbolOptions').innerHTML='';
     if(event.data.marketType==='spot'||event.data.marketType==='futures')S.settings.account=event.data.marketType;
     if(typeof event.data.journalName==='string'&&event.data.journalName.trim())S.settings.alias=event.data.journalName.trim().slice(0,40);
     if(!savedJournal){
@@ -890,6 +933,7 @@ window.addEventListener('message',event=>{
     selectedGateDay=gateRows.length?String(gateRows[gateRows.length-1].day||''):'';
     mergeGateValues();
     render();
+    if(!$('tab-kalkulator').classList.contains('hide'))void loadCalcMarkets();
     store.set(S);
     document.querySelector('.kita-init-error')?.remove();
     portalInitReceived=true;clearInterval(portalReadyTimer);

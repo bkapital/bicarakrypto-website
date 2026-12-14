@@ -347,7 +347,7 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
     const initialBalance = latestBalanceRow ? Number(latestBalanceRow.raw?.private?.[balanceField]) : null;
     frameRef.current.contentWindow.postMessage({
       type: 'bk-kita:init', studentId: student.id, journalId: activeJournal.id,
-      journalName: activeJournal.name, marketType: activeJournal.market,
+      journalName: activeJournal.name, exchange: activeJournal.exchange ?? 'gate', marketType: activeJournal.market,
       language,
       initialBalance,
       accountStatus: account?.status ?? 'not_connected', accountVerified: account?.verified ?? false, dailyRows: activeJournal.exchange === 'bybit' ? bybitRows : rows,
