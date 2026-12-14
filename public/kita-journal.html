@@ -309,11 +309,11 @@ const L={
   bSave:'Simpan tetapan',bCancel:'Batal perubahan',unsaved:'● Ada perubahan belum disimpan',saved:'✓ Tetapan disimpan',
   day:'hari',week:'minggu',Day:'Hari',Week:'Minggu',daily:'harian',weekly:'mingguan',Daily:'Harian',Weekly:'Mingguan',
   badgeJournal:'Journal',badgeTarget:'Sasaran',badgeRisk:'Risiko',
-  'Sasaran tercapai':'Sasaran tercapai','Hampir capai':'Hampir capai','Untung':'Untung','Rugi terkawal':'Rugi terkawal','Muhasabah':'Muhasabah','Rehat':'Rehat',
-  m_hit:'Syabas! Sasaran tercapai. Kekalkan disiplin yang sama.',m_near:'Sikit lagi! Anda hampir capai sasaran.',m_up:'Untung tetap untung. Teruskan ikut pelan.',
+  'Sasaran tercapai':'Sasaran tercapai atau dilebihi','Untung':'Untung','Rugi terkawal':'Rugi terkawal','Muhasabah':'Muhasabah','Rehat':'Tiada data',
+  m_hit:'Syabas! Sasaran tercapai atau dilebihi. Kekalkan disiplin yang sama.',m_up:'Untung tetap untung. Teruskan ikut pelan.',
   m_ctrl:'Rugi terkawal tanda anda ikut pelan. Itu kemenangan disiplin.',m_mu:'Ambil masa muhasabah: semak semula trade, rehat jika perlu, kembali dengan pelan.',
-  m_rest:'Rehat juga sebahagian daripada pelan. Kembali bila ada setup yang jelas.',noData:'Belum ada data',startMsg:'Isi baki penutup pertama anda di tab Journal.',
-  tgtThis:p=>`Sasaran ${p} ini`,riskPer:'Risiko setiap trade',streak:'Sasaran tercapai berturut',
+  m_rest:'Tiada baki penutup direkodkan untuk tempoh ini. Mungkin tiada dagangan atau rekod belum disegerakkan.',noData:'Belum ada data',startMsg:'Isi baki penutup pertama anda di tab Journal.',
+  tgtThis:p=>`Sasaran ${p} ini`,riskPer:'Risiko setiap trade',streak:'Sasaran dicapai atau dilebihi berturut-turut',
   yTitle:'Penilaian tahunan',yPeriod:(a,b,p)=>`${p==='hari'?'Hari':'Minggu'} ${a} daripada ${b}`,yLeft:(n,p)=>`${n} ${p} lagi`,yNotStarted:'Journal belum bermula',
   yEndTgt:'Baki sasaran akhir tahun',yEndTgtSub:'jika sasaran dicapai setiap tempoh',yRet:'Pulangan tahun ini',yRetSub:'PnL ÷ (baki permulaan + wang masuk bersih)',
   yOnTrack:'Kedudukan berbanding laluan',yAhead:'Mendahului laluan sasaran',yBehind:'Di belakang laluan sasaran',yDone:'Tahun journal tamat. Muat turun data dan mulakan tahun baru di Tetapan.',
@@ -321,12 +321,12 @@ const L={
   pnlAll:'PnL tahun ini',depo:'Deposit',wd:'pengeluaran',tin:'Pindah masuk',tout:'keluar',
   hitRate:'Kadar sasaran tercapai',hitOf:(a,b,p)=>`${a} daripada ${b} ${p} trade`,upPeriods:P=>`${P} untung`,avgRet:p=>`Purata pulangan setiap ${p}`,
   bestStreak:'Rekod sasaran tercapai berturut',bestWorst:(b,w)=>`Terbaik ${b} · terburuk ${w} USDT`,
-  ddNow:'Drawdown semasa',ddMax:'Drawdown maksimum',lossStreak:'Rugi berturut sekarang',lossStreakHint:'Pertimbangkan rehat sebentar',restMu:'Tempoh Rehat · Muhasabah',riskWarn:n=>`⚠ ${n} tempoh risiko melebihi sasaran`,
+  ddNow:'Drawdown semasa',ddMax:'Drawdown maksimum',lossStreak:'Rugi berturut sekarang',lossStreakHint:'Pertimbangkan rehat sebentar',restMu:'Tempoh tanpa data · Muhasabah',riskWarn:n=>`⚠ ${n} tempoh risiko melebihi sasaran`,
   noChart:'Tiada data lagi',chartAria:'Carta baki sebenar berbanding laluan sasaran',
   jTitle:(t,s)=>`Journal ${t} (${s})`,jRange:(a,b,n,p)=>`${a} – ${b} · ${n} ${p}`,now:'sekarang',optional:'pilihan',
   hd:['Tempoh mula','Ubah sasaran %','Ubah risiko %','Deposit','Pengeluaran','Nilai akaun penutup','Sasaran','Risiko','Baki pembukaan','PnL','Pulangan','Sasaran tempoh (USDT)','Status','Lebih / kurang','Baki sasaran','Drawdown','Risiko/trade (USDT)','Nota'],
   hdFut:{3:'Pindah masuk',4:'Pindah keluar',5:'Baki penutup'},hdP:w=>w?{10:'Untung Mingguan (%)',11:'Sasaran Mingguan (USDT)',13:'Atasi Sasaran Mingguan Sebanyak',14:'Sasaran Akaun Mingguan'}:{10:'Untung Harian (%)',11:'Sasaran Harian (USDT)',13:'Atasi Sasaran Harian Sebanyak',14:'Sasaran Akaun Harian'},hdExp:'Jangkaan Jumlah PnL',weekOf:n=>`Minggu ${n}`,
-  legend:'Status: {hit} ≥ sasaran · {near} ≥ separuh sasaran · {up} · {ctrl} rugi tidak melebihi sasaran · {mu} rugi melebihi sasaran · {rest}',
+  legend:'Status: {hit} ≥ sasaran · {up} untung tetapi di bawah sasaran · {ctrl} rugi tidak melebihi sasaran · {mu} rugi melebihi sasaran · {rest} tiada baki penutup direkodkan',
   accBal:'Baki akaun',positionSize:'Saiz posisi',margin:'Margin / kos',buy:'Jumlah beli',qty:'Kuantiti coin',slPx:'Harga stop loss',tpPx:'Harga take profit',fillPx:'isi harga masuk',
   hitSL:'❌ Kena stop loss',hitTP:r=>`✅ Kena take profit (1:${r})`,ofAcc:'akaun',roeEx:'ROE di exchange',winsNeed:p=>`Trade menang untuk capai sasaran ${p} ini`,trades:'trade',trade1:'trade',
   w_sl:'Isi stop loss (%) dengan nombor.',w_slRisk:'Stop loss mesti lebih besar daripada risiko (saiz posisi akan melebihi baki).',w_riskTgt:'Risiko melebihi sasaran: akaun tidak berkembang jika selalu kena stop loss.',
@@ -361,11 +361,11 @@ const L={
   bSave:'Save settings',bCancel:'Discard changes',unsaved:'● Unsaved changes',saved:'✓ Settings saved',
   day:'day',week:'week',Day:'Days',Week:'Weeks',daily:'daily',weekly:'weekly',Daily:'Daily',Weekly:'Weekly',
   badgeJournal:'Journal',badgeTarget:'Target',badgeRisk:'Risk',
-  'Sasaran tercapai':'Target hit','Hampir capai':'Almost there','Untung':'Profit','Rugi terkawal':'Controlled loss','Muhasabah':'Review time','Rehat':'Rest',
-  m_hit:'Well done! Target hit. Keep the same discipline.',m_near:'So close! You almost hit your target.',m_up:'A profit is a profit. Keep following your plan.',
+  'Sasaran tercapai':'Target met/exceeded','Untung':'Profit','Rugi terkawal':'Controlled loss','Muhasabah':'Review time','Rehat':'No data',
+  m_hit:'Well done! You met or exceeded the target. Keep the same discipline.',m_up:'A profit is a profit. Keep following your plan.',
   m_ctrl:'A controlled loss means you followed your plan. That is a win for discipline.',m_mu:'Take time to review: check your trades, rest if needed, come back with a plan.',
-  m_rest:'Rest is part of the plan too. Come back when there is a clear setup.',noData:'No data yet',startMsg:'Enter your first closing balance in the Journal tab.',
-  tgtThis:p=>p==='day'?'Today’s target':'This week’s target',riskPer:'Risk per trade',streak:'Target hit streak',
+  m_rest:'No closing balance was recorded for this period. There may have been no trades, or the data may not have synced.',noData:'No data yet',startMsg:'Enter your first closing balance in the Journal tab.',
+  tgtThis:p=>p==='day'?'Today’s target':'This week’s target',riskPer:'Risk per trade',streak:'Target met/exceeded streak',
   yTitle:'Yearly assessment',yPeriod:(a,b,p)=>`${p==='day'?'Day':'Week'} ${a} of ${b}`,yLeft:(n,p)=>`${n} ${p}${n===1?'':'s'} left`,yNotStarted:'Journal has not started',
   yEndTgt:'Year-end target balance',yEndTgtSub:'if every period’s target is hit',yRet:'Return this year',yRetSub:'PnL ÷ (starting balance + net money in)',
   yOnTrack:'Position vs target path',yAhead:'Ahead of the target path',yBehind:'Behind the target path',yDone:'The journal year has ended. Download your data and start a new year in Settings.',
@@ -373,12 +373,12 @@ const L={
   pnlAll:'PnL this year',depo:'Deposits',wd:'withdrawals',tin:'Transfers in',tout:'out',
   hitRate:'Target hit rate',hitOf:(a,b,p)=>`${a} of ${b} trading ${p}s`,upPeriods:P=>`Profitable ${P.toLowerCase()}`,avgRet:p=>`Average return per ${p}`,
   bestStreak:'Best target hit streak',bestWorst:(b,w)=>`Best ${b} · worst ${w} USDT`,
-  ddNow:'Current drawdown',ddMax:'Maximum drawdown',lossStreak:'Current losing streak',lossStreakHint:'Consider a short break',restMu:'Rest · Review periods',riskWarn:n=>`⚠ ${n} periods with risk above target`,
+  ddNow:'Current drawdown',ddMax:'Maximum drawdown',lossStreak:'Current losing streak',lossStreakHint:'Consider a short break',restMu:'No data · Review periods',riskWarn:n=>`⚠ ${n} periods with risk above target`,
   noChart:'No data yet',chartAria:'Chart of actual balance versus target path',
   jTitle:(t,s)=>`${t[0].toUpperCase()+t.slice(1)} journal (${s})`,jRange:(a,b,n,p)=>`${a} – ${b} · ${n} ${p}s`,now:'now',optional:'optional',
   hd:['Period start','Change target %','Change risk %','Deposit','Withdrawal','Closing Balance','Target','Risk','Opening balance','PnL','Return','Period target (USDT)','Status','Above / below','Target balance','Drawdown','Risk/trade (USDT)','Notes'],
   hdFut:{3:'Transfer In',4:'Transfer Out',5:'Closing Balance'},hdP:w=>w?{10:'Weekly Profit (%)',11:'Weekly Goal (USDT)',13:'Beat Weekly Goal By',14:'Weekly Account Goal'}:{10:'Daily Profit (%)',11:'Daily Goal (USDT)',13:'Beat Daily Goal By',14:'Daily Account Goal'},hdExp:'Expected Total PnL',weekOf:n=>`Week ${n}`,
-  legend:'Status: {hit} ≥ target · {near} ≥ half the target · {up} · {ctrl} loss not above the target · {mu} loss above the target · {rest}',
+  legend:'Status: {hit} ≥ target · {up} positive return below target · {ctrl} loss not above target · {mu} loss above target · {rest} no closing balance recorded',
   accBal:'Account balance',positionSize:'Position size',margin:'Margin / cost',buy:'Buy amount',qty:'Coin quantity',slPx:'Stop loss price',tpPx:'Take profit price',fillPx:'enter entry price',
   hitSL:'❌ Stop loss hit',hitTP:r=>`✅ Take profit hit (1:${r})`,ofAcc:'of account',roeEx:'ROE on exchange',winsNeed:p=>p==='day'?'Winning trades to hit today’s target':'Winning trades to hit this week’s target',trades:'trades',trade1:'trade',
   w_sl:'Enter the stop loss (%) as a number.',w_slRisk:'Stop loss must be bigger than risk (position size would exceed the balance).',w_riskTgt:'Risk is above target: the account won’t grow if you keep hitting stop losses.',
@@ -435,8 +435,8 @@ const price=v=>v==null||isNaN(v)?'–':(v>=1000?fmt(v,2):v>=1?fmt(v,4):Number(v)
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 function num(str){if(str==null)return null;const t=String(str).replace(/,/g,'').replace('%','').trim();if(t==='')return null;const n=Number(t);return isFinite(n)?n:NaN}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',4600)}
-const TIER={'Sasaran tercapai':'var(--t-hit)','Hampir capai':'var(--t-near)','Untung':'var(--t-up)','Rugi terkawal':'var(--t-ctrl)','Muhasabah':'var(--t-mu)','Rehat':'var(--t-rest)'};
-const MSGK={'Sasaran tercapai':'m_hit','Hampir capai':'m_near','Untung':'m_up','Rugi terkawal':'m_ctrl','Muhasabah':'m_mu','Rehat':'m_rest'};
+const TIER={'Sasaran tercapai':'var(--t-hit)','Untung':'var(--t-up)','Rugi terkawal':'var(--t-ctrl)','Muhasabah':'var(--t-mu)','Rehat':'var(--t-rest)'};
+const MSGK={'Sasaran tercapai':'m_hit','Untung':'m_up','Rugi terkawal':'m_ctrl','Muhasabah':'m_mu','Rehat':'m_rest'};
 const chip=s=>s?`<span class="chip" style="background:${TIER[s]};${s==='Rehat'?'color:#fff':''}">${T(s)}</span>`:'';
 let VIEW='simple', SHOWFUT=false;
 try{const v=localStorage.getItem('kitaView');if(v==='adv'||v==='simple')VIEW=v}catch(e){}
@@ -472,7 +472,7 @@ function compute(){
     const Lt=(close!=null||cur)&&base!=null?base*G:null;
     const N=J==null||Lt==null?null:J-Lt;
     let M='';
-    if(J==null){M=close==null&&ended?'Rehat':''}else if(K>=G)M='Sasaran tercapai';else if(K>=G/2)M='Hampir capai';else if(K>0)M='Untung';else if(K>=-G)M='Rugi terkawal';else M='Muhasabah';
+    if(J==null){M=close==null&&ended?'Rehat':''}else if(K>=G)M='Sasaran tercapai';else if(K>0)M='Untung';else if(K>=-G)M='Rugi terkawal';else M='Muhasabah';
     const goalOpen=I!=null?I:(prev?prev.O:st.bal0);
     const O=goalOpen+((close==null&&ended)?0:goalOpen*G);
     netIn+=inn-out; const X=O-(st.bal0+netIn);
@@ -496,7 +496,7 @@ function applyStatic(){
   $('cPX').placeholder=T('pxPh');
   $('cSymbol').placeholder=T('marketPairPh');
   document.querySelectorAll('.lang button[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
-  $('legendStatus').innerHTML=T('legend').replace('{hit}',chip('Sasaran tercapai')).replace('{near}',chip('Hampir capai')).replace('{up}',chip('Untung')).replace('{ctrl}',chip('Rugi terkawal')).replace('{mu}',chip('Muhasabah')).replace('{rest}',chip('Rehat'));
+  $('legendStatus').innerHTML=T('legend').replace('{hit}',chip('Sasaran tercapai')).replace('{up}',chip('Untung')).replace('{ctrl}',chip('Rugi terkawal')).replace('{mu}',chip('Muhasabah')).replace('{rest}',chip('Rehat'));
   $('storageBanner').classList.toggle('hide',STORAGE_OK);
 }
 function renderHeader(){
