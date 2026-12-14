@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, BookOpen, KeyRound, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { BookOpen, KeyRound, LoaderCircle, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { StudentRecord } from './portalUtils';
 import type { PortalLanguage } from './portalLanguage';
@@ -425,20 +425,12 @@ export const PortalKitaJournalTab: React.FC<Props> = ({ student, language, onGoT
       <section className="rounded-2xl border border-white/[0.10] bg-[#0B1430] p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.13em] text-[#5CF2C0]">KITA · Jurnal</p>
-            <h2 className="mt-1 text-lg font-bold text-white">Jurnal Dagangan</h2>
+            <h2 className="text-lg font-bold text-white">KITA Trading Journal</h2>
             <p className="mt-1 max-w-2xl text-sm text-white/55">Pilih jurnal mengikut bursa dan pasaran untuk melihat rekod dagangan anda.</p>
           </div>
           <button type="button" onClick={() => void loadGateData(true)} disabled={loading || refreshing} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/15 px-3 text-sm text-white/80 hover:text-white disabled:opacity-50">
             {refreshing ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Segar semula
           </button>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${accountChecked && account?.verified ? 'border-[#5CF2C0]/30 bg-[#5CF2C0]/10 text-[#5CF2C0]' : 'border-white/10 bg-white/[0.04] text-white/60'}`}>{!accountChecked ? 'Menyemak UID Gate…' : accountStatusUnavailable ? 'Status UID Gate tidak dapat disemak' : account?.verified ? 'UID Gate disahkan' : 'UID Gate belum disahkan'}</span>
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${keyConnected ? 'border-[#5CF2C0]/30 bg-[#5CF2C0]/10 text-[#5CF2C0]' : 'border-white/10 bg-white/[0.04] text-white/60'}`}>{keyConnected === null ? keyStatusUnavailable ? 'Status API Gate tidak dapat disemak' : 'Menyemak sambungan API Gate…' : keyConnected ? 'API Gate disambungkan' : 'API Gate belum disambungkan'}</span>
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${bybitAccountChecked && bybitAccount?.verified ? 'border-[#5CF2C0]/30 bg-[#5CF2C0]/10 text-[#5CF2C0]' : 'border-white/10 bg-white/[0.04] text-white/60'}`}>{!bybitAccountChecked ? 'Menyemak UID Bybit…' : bybitAccountUnavailable ? 'Status UID Bybit tidak dapat disemak' : bybitAccount?.verified ? 'UID Bybit disahkan' : 'UID Bybit belum disahkan'}</span>
-          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${bybitKeyConnected ? 'border-[#5CF2C0]/30 bg-[#5CF2C0]/10 text-[#5CF2C0]' : 'border-white/10 bg-white/[0.04] text-white/60'}`}>{bybitKeyConnected === null ? bybitKeyStatusUnavailable ? 'Status API Bybit tidak dapat disemak' : 'Menyemak sambungan API Bybit…' : bybitKeyConnected ? 'API Bybit disambungkan' : 'API Bybit belum disambungkan'}</span>
-          {(!account?.verified || !keyConnected || !bybitAccount?.verified || !bybitKeyConnected) && <button type="button" onClick={onGoToAccount} className="inline-flex items-center gap-1 text-xs font-semibold text-[#5CF2C0] hover:underline">Sediakan bursa di Akaun Saya <ArrowUpRight className="h-3.5 w-3.5" /></button>}
         </div>
       </section>
 
