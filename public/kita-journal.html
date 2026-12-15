@@ -314,7 +314,7 @@ const L={
   storageWarn:'⚠ Pelayar ini tidak membenarkan data disimpan (contoh: mod peribadi atau paparan pratonton). Buka fail ini terus dalam Chrome/Safari, dan muat turun data journal anda secara berkala.',
   setupFirst:'Mula di sini: isi <b>Tetapan</b> (gaya trading, tarikh mula, baki permulaan) dan tekan <b>Simpan tetapan</b>.',goSettings:'Pergi ke Tetapan',
   latest:'Prestasi terkini',chartTitle:'Baki sebenar vs laluan sasaran',actual:'Baki sebenar',path:'Laluan sasaran',chartExpandHint:'Klik carta untuk lihat setahun penuh',closeDialog:'Tutup',
-  jHelp:'Data Gate dikemas kini setiap 5 minit. Dagangan, deposit, pengeluaran, pindahan dan baki penutup diambil daripada API baca sahaja yang disambungkan dan tidak boleh diedit di sini. Semak butiran transaksi di tab Trade History. Sasaran % dan risiko % diuruskan dalam Tetapan; perubahan tidak mengubah tempoh yang lalu.',
+  jHelp:exchange=>`Data ${exchange} disegerakkan setiap 5 minit. Dagangan, deposit, pengeluaran, pindahan dan baki penutup tidak boleh diedit di sini. Semak butiran transaksi di tab Trade History. Sasaran % dan risiko % diuruskan dalam Tetapan; perubahan tidak mengubah tempoh yang lalu.`,
   jump:'Lompat ke tempoh semasa',vLabel:'Paparan',vSimple:'Ringkas',vAdv:'Lanjutan',showYear:'Tunjuk setahun penuh',hideFuture:'Sembunyi tempoh akan datang',balVsGoal:'Baki semasa vs sasaran akaun',balGoalSub:(b,g)=>`Baki ${b} · Sasaran ${g} USDT`,
   c1:'Akaun anda',auto:'(automatik)',c2:'Pelan trade anda',c3:'Masukkan di exchange',c4:'Keputusan',c5:'Semakan',
   slLabel:'Stop loss (% dari harga masuk)',slHint:'Tetapkan dulu sebelum pilih coin',tpLabel:'Take profit (% dari harga masuk)',tpHint:'Auto: stop loss × reward',
@@ -323,7 +323,7 @@ const L={
   liqNote:'Anggaran paling berhati-hati (isolated margin). Jika cross margin, liquidation biasanya lebih jauh.',
   rrTitle:'Perbandingan Risk : Reward',rrSub:'(pilihan anda diserlahkan)',feeNote:'Fee & funding tidak dikira di sini. Dalam portal, fee direkod automatik dari exchange.',
   sProfile:'Profil & akaun',sAliasL:'Nama journal',sAccountL:'Jenis akaun',sFixedHint:'Ditetapkan semasa journal dicipta dan tidak boleh diubah.',sStyleL:'Gaya trading',sStyleHint:'Scalper / Day trader = journal HARIAN (365 hari). Swing trader = journal MINGGUAN (52 minggu). Data harian & mingguan disimpan berasingan.',
-  sStartL:'Tarikh mula journal',startHint:(a,b)=>`Journal setahun: ${a} hingga ${b}`,sBalSpot:'Baki permulaan Gate: nilai akaun spot (USDT)',sBalFut:'Baki permulaan Gate: ekuiti futures (USDT)',sBalHint:'Diambil daripada snapshot Gate terkini semasa journal dicipta.',
+  sStartL:'Tarikh mula journal',startHint:(a,b)=>`Journal setahun: ${a} hingga ${b}`,sBalSpot:exchange=>`Baki permulaan ${exchange}: nilai akaun spot (USDT)`,sBalFut:exchange=>`Baki permulaan ${exchange}: ekuiti futures (USDT)`,sBalHint:exchange=>`Diambil daripada snapshot ${exchange} terkini semasa journal dicipta.`,
   sTargets:'Sasaran & risiko',sTgtDL:'Sasaran harian (%)',sTgtWL:'Sasaran mingguan (%)',sRiskL:'Risiko setiap trade (%)',sRiskHint:'Wajib tidak melebihi sasaran',
   sTargetsNote:'Mahu tukar? Ubah di sini dan tekan Simpan. Nilai baru berkuat kuasa mula hari/minggu semasa; data hari/minggu sebelumnya kekal dengan sasaran & risiko asal.',t_effFrom:d=>`✓ Disimpan. Sasaran & risiko baru berkuat kuasa mula ${d}; data sebelumnya tidak berubah.`,
   sData:'Data',sDataNote:'Data disimpan dalam pelayar ini sahaja. Muat turun data journal secara berkala sebagai fail CSV.',bExport:'Muat turun data (CSV)',
@@ -367,7 +367,7 @@ const L={
   storageWarn:'⚠ This browser is not allowing data to be saved (e.g. private mode or a preview window). Open this file directly in Chrome/Safari, and download your journal data regularly.',
   setupFirst:'Start here: fill in <b>Settings</b> (trading style, start date, starting balance) and press <b>Save settings</b>.',goSettings:'Go to Settings',
   latest:'Latest performance',chartTitle:'Actual balance vs target path',actual:'Actual balance',path:'Target path',chartExpandHint:'Click the chart to view the full year',closeDialog:'Close',
-  jHelp:'Gate data syncs every 5 minutes. Trades, deposits, withdrawals, transfers and Closing Balance cannot be edited here. Review transaction details in the Trade History tab. Target % and risk % are managed in Settings; changes do not alter past periods.',
+  jHelp:exchange=>`${exchange} data syncs every 5 minutes. Trades, deposits, withdrawals, transfers and Closing Balance cannot be edited here. Review transaction details in the Trade History tab. Target % and risk % are managed in Settings; changes do not alter past periods.`,
   jump:'Jump to current period',vLabel:'View',vSimple:'Simple',vAdv:'Advanced',showYear:'Show full year',hideFuture:'Hide future periods',balVsGoal:'Current balance vs account goal',balGoalSub:(b,g)=>`Balance ${b} · Goal ${g} USDT`,
   c1:'Your account',auto:'(automatic)',c2:'Your trade plan',c3:'Enter on the exchange',c4:'Outcome',c5:'Check',
   slLabel:'Stop loss (% from entry price)',slHint:'Set this first, before choosing a coin',tpLabel:'Take profit (% from entry price)',tpHint:'Auto: stop loss × reward',
@@ -376,7 +376,7 @@ const L={
   liqNote:'Most cautious estimate (isolated margin). With cross margin, liquidation is usually further away.',
   rrTitle:'Risk : Reward comparison',rrSub:'(your choice highlighted)',feeNote:'Fees & funding are not included here. Fees are recorded on your exchange.',
   sProfile:'Profile & account',sAliasL:'Journal name',sAccountL:'Account type',sFixedHint:'Set when the journal is created and cannot be changed.',sStyleL:'Trading style',sStyleHint:'Scalper / Day trader = DAILY journal (365 days). Swing trader = WEEKLY journal (52 weeks). Daily & weekly data are saved separately.',
-  sStartL:'Journal start date',startHint:(a,b)=>`One-year journal: ${a} to ${b}`,sBalSpot:'Gate starting balance: spot account value (USDT)',sBalFut:'Gate starting balance: futures equity (USDT)',sBalHint:'Taken from the latest Gate snapshot when this journal is created.',
+  sStartL:'Journal start date',startHint:(a,b)=>`One-year journal: ${a} to ${b}`,sBalSpot:exchange=>`${exchange} starting balance: spot account value (USDT)`,sBalFut:exchange=>`${exchange} starting balance: futures equity (USDT)`,sBalHint:exchange=>`Taken from the latest ${exchange} snapshot when this journal is created.`,
   sTargets:'Target & risk',sTgtDL:'Daily target (%)',sTgtWL:'Weekly target (%)',sRiskL:'Risk per trade (%)',sRiskHint:'Must not exceed the target',
   sTargetsNote:'Want to change them? Edit here and press Save. New values apply from the current day/week; earlier days/weeks keep their original target & risk.',t_effFrom:d=>`✓ Saved. New target & risk apply from ${d}; earlier data is unchanged.`,
   sData:'Data',sDataNote:'Data is saved in this browser only. Download your journal data regularly as a CSV file.',bExport:'Download data (CSV)',
@@ -541,7 +541,7 @@ function compute(){
 function applyStatic(){
   document.documentElement.lang=LANG==='en'?'en':'ms';
   document.title=T('appTitle');
-  document.querySelectorAll('[data-i]').forEach(el=>{const v=T(el.dataset.i);if(el.dataset.html)el.innerHTML=v;else el.textContent=v});
+  document.querySelectorAll('[data-i]').forEach(el=>{const v=el.dataset.i==='jHelp'?T('jHelp',marketExchange==='bybit'?'Bybit':'Gate'):T(el.dataset.i);if(el.dataset.html)el.innerHTML=v;else el.textContent=v});
   $('cPX').placeholder=T('pxPh');
   $('cSymbol').placeholder=T('marketPairPh');
   $('chart').setAttribute('aria-label',T('chartExpandHint'));
@@ -682,7 +682,7 @@ function renderGatePanel(){
   const panel=$('gateSyncPanel');if(!panel)return;
   const title=LANG==='en'?'Trade History':'Sejarah dagangan';
   const exchangeName=marketExchange==='bybit'?'Bybit':'Gate';
-  const note=marketExchange==='bybit'?(LANG==='en'?'Bybit data loads when you open or refresh this journal. It uses your read-only API key.':'Data Bybit dimuatkan apabila anda membuka atau menyegarkan jurnal ini. API key baca sahaja digunakan.'):LANG==='en'?'Gate data syncs every 5 minutes and uses your read-only API key.':'Data Gate disegerakkan setiap 5 minit menggunakan API key baca sahaja anda.';
+  const note=marketExchange==='bybit'?(LANG==='en'?'Bybit data syncs every 5 minutes using your read-only API key.':'Data Bybit disegerakkan setiap 5 minit menggunakan API key baca sahaja anda.'):LANG==='en'?'Gate data syncs every 5 minutes and uses your read-only API key.':'Data Gate disegerakkan setiap 5 minit menggunakan API key baca sahaja anda.';
   const status=gateAccountVerified?(LANG==='en'?'UID verified':'UID disahkan'):(gateAccountStatus==='not_connected'?(LANG==='en'?exchangeName+' UID not connected':'UID '+exchangeName+' belum disambungkan'):((LANG==='en'?'UID status: ':'Status UID: ')+gateAccountStatus));
   const futures=FUT(),volumeKey=futures?'volume_futures':'volume_spot';
   const volumeLabel=LANG==='en'?'Volume':'Volum';
@@ -887,7 +887,9 @@ function fillSettingsForm(){
 function formUI(){
   const sw=$('sStyle').value==='Swing trader', fut=$('sAccount').value==='futures';
   $('fTgtD').classList.toggle('hide',sw); $('fTgtW').classList.toggle('hide',!sw);
-  $('sBalLabel').textContent=fut?T('sBalFut'):T('sBalSpot');
+  const exchangeName=marketExchange==='bybit'?'Bybit':'Gate';
+  $('sBalLabel').textContent=fut?T('sBalFut',exchangeName):T('sBalSpot',exchangeName);
+  document.querySelector('[data-i="sBalHint"]').textContent=T('sBalHint',exchangeName);
   const sd=$('sStart').value; if(sd){const n=sw?52:365,st=sw?7:1;$('sStartHint').textContent=T('startHint',fmtDate(sd),fmtDate(iso(ms(sd)+(n*st-1)*DAY)))}
   const target=num($(sw?'sTgtW':'sTgtD').value), risk=num($('sRisk').value);
   const riskTooHigh=target!=null&&risk!=null&&!Number.isNaN(target)&&!Number.isNaN(risk)&&risk>target;
