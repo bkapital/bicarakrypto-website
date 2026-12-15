@@ -439,7 +439,7 @@ export const CONFIG = {
 
   cab: {
     price: 299,
-    dates: "12 & 13 Disember 2026",
+    dates: "9 & 10 Januari 2027",
     link: "https://bitzarventuressdnbhd.bcl.my/form/crypto-alpha-bootcamp-2026",
     poster: CAB_POSTER_URL,
     label: "LEVEL 1 · PEMULA · LIVE ZOOM 2 HARI",
