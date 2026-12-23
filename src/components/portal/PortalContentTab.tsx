@@ -109,6 +109,61 @@ const SignedImageMedia: React.FC<{
   );
 };
 
+const SignedCoverImage: React.FC<{ path: string; title: string; onOpen: () => void }> = ({ path, title, onOpen }) => {
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.storage.from('content').createSignedUrl(path, 3600).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error || !data?.signedUrl) setFailed(true);
+      else setSignedUrl(data.signedUrl);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [path]);
+
+  return (
+    <button type="button" onClick={onOpen} aria-label={`Buka ${title}`} className="block aspect-video w-full overflow-hidden bg-[#060B1E] focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#5CF2C0]">
+      {signedUrl && !failed
+        ? <img src={signedUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+        : <div className="flex h-full items-center justify-center text-white/30"><FileText className="h-8 w-8" /></div>}
+    </button>
+  );
+};
+
+const PostPreviewCard: React.FC<{
+  post: ContentPost;
+  isAdmin: boolean;
+  onOpen: (post: ContentPost) => void;
+  onDelete: (post: ContentPost) => void;
+}> = ({ post, isAdmin, onOpen, onDelete }) => {
+  const media = Array.isArray(post.media) ? post.media : [];
+  const inlineBlocks = getInlineArticleBlocks(post.body);
+  const imageItem = media.find((item): item is Extract<MediaItem, { type: 'image' }> => item.type === 'image' && Boolean(item.path.trim()));
+  const videoItem = media.find((item): item is Extract<MediaItem, { type: 'youtube' }> => item.type === 'youtube');
+  const coverPath = inlineBlocks?.find((block): block is Extract<SavedArticleBlock, { type: 'image' }> => block.type === 'image')?.path
+    || imageItem?.path;
+  const videoId = videoItem ? extractYouTubeId(videoItem.url) : null;
+  return (
+    <article className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0B1430] transition-colors hover:border-white/20">
+      <div className="relative">
+        {coverPath ? (
+          <SignedCoverImage path={coverPath} title={post.title || 'kandungan'} onOpen={() => onOpen(post)} />
+        ) : videoId ? (
+          <button type="button" onClick={() => onOpen(post)} aria-label={`Buka ${post.title || 'video'}`} className="block aspect-video w-full overflow-hidden bg-[#060B1E]"><img src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" /></button>
+        ) : (
+          <button type="button" onClick={() => onOpen(post)} aria-label={`Buka ${post.title || 'kandungan'}`} className="flex aspect-video w-full items-center justify-center bg-[#060B1E] text-white/30"><FileText className="h-8 w-8" /></button>
+        )}
+        {isAdmin && <button type="button" onClick={() => onDelete(post)} aria-label={`Padam ${post.title || 'kandungan'}`} title="Padam kandungan" className="absolute right-3 top-3 rounded-lg border border-white/10 bg-[#060B1E]/85 p-2 text-white/65 transition-colors hover:bg-red-400/15 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>}
+      </div>
+      <button type="button" onClick={() => onOpen(post)} className="block w-full cursor-pointer p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5CF2C0]">
+        <h3 className="portal-user-content line-clamp-2 text-base font-semibold leading-snug text-white">{post.title || 'Kandungan tanpa tajuk'}</h3>
+      </button>
+    </article>
+  );
+};
+
 const PostCard: React.FC<{
   post: ContentPost;
   isAdmin: boolean;
@@ -287,6 +342,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
   const [hasMore, setHasMore] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [postToView, setPostToView] = useState<ContentPost | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
   const [postToDelete, setPostToDelete] = useState<ContentPost | null>(null);
@@ -497,6 +553,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
       const { error } = await supabase.from('content_posts').delete().eq('id', postToDelete.id);
       if (error) throw error;
       setPosts((current) => current.filter((post) => post.id !== postToDelete.id));
+      setPostToView((current) => current?.id === postToDelete.id ? null : current);
       setPostToDelete(null);
       if (imagePaths.size) {
         const { error: cleanupError } = await supabase.storage.from('content').remove([...imagePaths]);
@@ -623,6 +680,19 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           </div>
         </div>
       )}
+      {postToView && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setPostToView(null); }}>
+          <div role="dialog" aria-modal="true" aria-label={postToView.title || 'Kandungan'} className="max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-[20px] bg-[#060B1E] p-2 shadow-2xl sm:p-4">
+            <div className="flex justify-end pb-2"><button type="button" onClick={() => setPostToView(null)} aria-label="Tutup kandungan" className="rounded-lg border border-white/10 px-3 py-2 text-sm text-white/70 hover:bg-white/5">Tutup</button></div>
+            <PostCard
+              post={postToView}
+              isAdmin={isAdmin}
+              onOpenLightbox={(url) => setLightboxUrl(url)}
+              onDelete={(selected) => { setDeleteError(null); setPostToDelete(selected); }}
+            />
+          </div>
+        </div>
+      )}
       {deleteError && <p role="alert" className="rounded-xl border border-red-300/20 bg-red-300/5 px-4 py-3 text-sm text-red-200">{deleteError}</p>}
 
       {/* Content states */}
@@ -668,19 +738,19 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           {hasMore && <button type="button" onClick={() => fetchPosts(posts.length, true, filter)} disabled={loadingMore} className="text-xs font-semibold text-[#5CF2C0] disabled:opacity-50">{loadingMore ? 'Memuatkan...' : 'Muat lagi'}</button>}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visiblePosts.map((post) => (
-            <PostCard
+            <PostPreviewCard
               key={post.id}
               post={post}
               isAdmin={isAdmin}
-              onOpenLightbox={(url) => setLightboxUrl(url)}
+              onOpen={(selected) => setPostToView(selected)}
               onDelete={(selected) => { setDeleteError(null); setPostToDelete(selected); }}
             />
           ))}
 
           {hasMore && (
-            <div className="flex justify-center pt-2">
+            <div className="flex justify-center pt-2 sm:col-span-2 xl:col-span-3 2xl:col-span-4">
               <button
                 type="button"
                 onClick={() => fetchPosts(posts.length, true, filter)}
