@@ -153,7 +153,7 @@ const PostCard: React.FC<{
   const standaloneMedia = inlineBlocks ? mediaList.filter((item) => item?.type !== 'image') : mediaList;
 
   return (
-    <article className="flex h-full flex-col gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-[#101B3A] to-[#0B1430] p-5 shadow-[0_12px_34px_rgba(0,0,0,0.16)] sm:p-6">
+    <article className="space-y-4 rounded-[20px] border border-white/[0.08] bg-[#0B1430] p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
         <span
           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase border ${audienceBadge.className}`}
@@ -668,7 +668,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           {hasMore && <button type="button" onClick={() => fetchPosts(posts.length, true, filter)} disabled={loadingMore} className="text-xs font-semibold text-[#5CF2C0] disabled:opacity-50">{loadingMore ? 'Memuatkan...' : 'Muat lagi'}</button>}
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+        <div className="space-y-5">
           {visiblePosts.map((post) => (
             <PostCard
               key={post.id}
@@ -680,7 +680,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           ))}
 
           {hasMore && (
-            <div className="col-span-full flex justify-center pt-2">
+            <div className="flex justify-center pt-2">
               <button
                 type="button"
                 onClick={() => fetchPosts(posts.length, true, filter)}
