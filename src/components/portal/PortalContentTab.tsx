@@ -254,6 +254,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
   const [postAudience, setPostAudience] = useState<AudienceFilter>(course || (student.has_cab ? 'cab' : 'kita'));
   const [postTitle, setPostTitle] = useState('');
   const [postBody, setPostBody] = useState('');
+  const [articleImages, setArticleImages] = useState<File[]>([]);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -355,18 +356,31 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
     const title = postTitle.trim();
     const body = postBody.trim();
     const validVideo = postKind !== 'youtube' || Boolean(extractYouTubeId(youtubeUrl));
-    if (!title || !validVideo) {
-      setPublishError(!title ? 'Masukkan tajuk kandungan.' : 'Masukkan pautan video YouTube yang sah.');
+    const invalidImage = articleImages.some((file) => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024);
+    if (!title || !validVideo || invalidImage) {
+      setPublishError(!title ? 'Masukkan tajuk kandungan.' : !validVideo ? 'Masukkan pautan video YouTube yang sah.' : 'Gambar mestilah PNG, JPG atau WebP dan tidak melebihi 8 MB setiap satu.');
       return;
     }
     setPublishing(true);
     setPublishError(null);
     try {
+      const uploadedImages: MediaItem[] = [];
+      for (const file of postKind === 'article' ? articleImages : []) {
+        const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+        const path = `articles/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from('content')
+          .upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+        if (uploadError) throw uploadError;
+        uploadedImages.push({ type: 'image', path });
+      }
       const { error } = await supabase.from('content_posts').insert({
         audience: postAudience === 'semua' ? 'all' : postAudience,
         title,
         body: body || null,
-        media: postKind === 'youtube' ? [{ type: 'youtube', url: youtubeUrl.trim() }] : [],
+        media: postKind === 'youtube'
+          ? [{ type: 'youtube', url: youtubeUrl.trim() }]
+          : uploadedImages,
         published_at: new Date().toISOString(),
         edited_at: null,
       });
@@ -375,6 +389,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
       setPostTitle('');
       setPostBody('');
       setYoutubeUrl('');
+      setArticleImages([]);
       await fetchPosts(0, false, filter);
     } catch {
       setPublishError('Kandungan tidak dapat diterbitkan. Semak akses pentadbir dan cuba lagi.');
@@ -431,6 +446,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
             <label className="block space-y-1.5 text-sm text-white/75"><span>Tajuk</span><input value={postTitle} onChange={(event) => setPostTitle(event.target.value)} maxLength={180} required className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white" /></label>
             {postKind === 'youtube' && <label className="block space-y-1.5 text-sm text-white/75"><span>Pautan YouTube</span><input type="url" value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} required placeholder="https://www.youtube.com/watch?v=..." className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white placeholder:text-white/30" /></label>}
             <label className="block space-y-1.5 text-sm text-white/75"><span>{postKind === 'youtube' ? 'Penerangan' : 'Artikel'}</span><textarea value={postBody} onChange={(event) => setPostBody(event.target.value)} rows={postKind === 'youtube' ? 3 : 8} className="w-full rounded-lg border border-white/10 bg-[#060B1E] p-3 text-white" /></label>
+            {postKind === 'article' && <div className="space-y-2 text-sm text-white/75"><label className="block space-y-1.5"><span>Gambar artikel (PNG, JPG atau WebP; maksimum 8 MB setiap satu)</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => { const selected = Array.from(event.target.files || []); setArticleImages((current) => [...current, ...selected.filter((file) => !current.some((item) => item.name === file.name && item.size === file.size))]); event.target.value = ''; }} className="block w-full text-xs text-white/65 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:text-white" /></label>{articleImages.map((file, index) => <div key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><span className="truncate">{file.name}</span><button type="button" onClick={() => setArticleImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Buang ${file.name}`} className="shrink-0 rounded p-1 text-white/60 hover:bg-white/10"><X className="h-4 w-4" /></button></div>)}</div>}
             {publishError && <p role="alert" className="text-sm text-red-300">{publishError}</p>}
             <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowComposer(false)} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm text-white/70">Batal</button><button type="submit" disabled={publishing} className="min-h-10 rounded-lg bg-[#5CF2C0] px-4 text-sm font-semibold text-[#060B1E] disabled:opacity-50">{publishing ? 'Menerbitkan…' : 'Terbitkan'}</button></div>
           </form>
