@@ -9,7 +9,7 @@ import {
   getSafeHttpUrl,
   SafeTextWithLinks,
 } from './portalUtils';
-import { ExternalLink, FileText, Plus, Search, X, ZoomIn } from 'lucide-react';
+import { ExternalLink, FileText, Plus, Search, Trash2, X, ZoomIn } from 'lucide-react';
 import { isPortalAdminEmail } from './portalAccess';
 
 interface PortalContentTabProps {
@@ -111,8 +111,10 @@ const SignedImageMedia: React.FC<{
 
 const PostCard: React.FC<{
   post: ContentPost;
+  isAdmin: boolean;
   onOpenLightbox: (url: string) => void;
-}> = ({ post, onOpenLightbox }) => {
+  onDelete: (post: ContentPost) => void;
+}> = ({ post, isAdmin, onOpenLightbox, onDelete }) => {
   const [expanded, setExpanded] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -151,17 +153,20 @@ const PostCard: React.FC<{
   const standaloneMedia = inlineBlocks ? mediaList.filter((item) => item?.type !== 'image') : mediaList;
 
   return (
-    <article className="rounded-[20px] bg-[#0B1430] border border-white/[0.08] p-5 sm:p-7 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <article className="flex h-full flex-col gap-4 rounded-2xl border border-white/10 bg-gradient-to-b from-[#101B3A] to-[#0B1430] p-5 shadow-[0_12px_34px_rgba(0,0,0,0.16)] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
         <span
           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider uppercase border ${audienceBadge.className}`}
         >
           {audienceBadge.label}
         </span>
 
-        <div className="text-xs text-white/50">
-          {formattedDate}
-          {post.edited_at ? ' · disunting' : ''}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-white/50">
+            {formattedDate}
+            {post.edited_at ? ' · disunting' : ''}
+          </div>
+          {isAdmin && <button type="button" onClick={() => onDelete(post)} aria-label={`Padam ${post.title || 'kandungan'}`} title="Padam kandungan" className="rounded-lg p-2 text-white/50 transition-colors hover:bg-red-400/10 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>}
         </div>
       </div>
 
@@ -284,6 +289,9 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showComposer, setShowComposer] = useState(false);
+  const [postToDelete, setPostToDelete] = useState<ContentPost | null>(null);
+  const [deletingPost, setDeletingPost] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [postKind, setPostKind] = useState<PostKind>('article');
   const [postAudience, setPostAudience] = useState<AudienceFilter>(course || (student.has_cab ? 'cab' : 'kita'));
   const [postTitle, setPostTitle] = useState('');
@@ -420,6 +428,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
     }
     setPublishing(true);
     setPublishError(null);
+    let failureStep: 'image-upload' | 'article-publish' = 'image-upload';
     try {
       const uploadedImages: MediaItem[] = [];
       const savedBlocks: SavedArticleBlock[] = [];
@@ -443,6 +452,7 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
         : uploadedImages.length
           ? `${ARTICLE_BODY_PREFIX}${JSON.stringify(savedBlocks)}`
           : articleBlocks.filter((block): block is Extract<ArticleBlock, { type: 'text' }> => block.type === 'text').map((block) => block.text).join('\n').trim() || null;
+      failureStep = 'article-publish';
       const { error } = await supabase.from('content_posts').insert({
         audience: postAudience === 'semua' ? 'all' : postAudience,
         title,
@@ -463,9 +473,39 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
       setArticleBlocks([{ id: crypto.randomUUID(), type: 'text', text: '' }]);
       await fetchPosts(0, false, filter);
     } catch {
-      setPublishError('Kandungan tidak dapat diterbitkan. Semak akses pentadbir dan cuba lagi.');
+      setPublishError(failureStep === 'image-upload'
+        ? 'Gambar tidak dapat dimuat naik. Semak akses Storage dan saiz/format gambar, kemudian cuba lagi.'
+        : 'Artikel tidak dapat diterbitkan. Semak akses pentadbir dan cuba lagi.');
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const deletePost = async () => {
+    if (!postToDelete) return;
+    setDeletingPost(true);
+    setDeleteError(null);
+    const imagePaths = new Set<string>();
+    for (const item of postToDelete.media || []) {
+      if (item?.type === 'image' && typeof item.path === 'string') imagePaths.add(item.path);
+    }
+    for (const block of getInlineArticleBlocks(postToDelete.body) || []) {
+      if (block.type === 'image') imagePaths.add(block.path);
+    }
+
+    try {
+      const { error } = await supabase.from('content_posts').delete().eq('id', postToDelete.id);
+      if (error) throw error;
+      setPosts((current) => current.filter((post) => post.id !== postToDelete.id));
+      setPostToDelete(null);
+      if (imagePaths.size) {
+        const { error: cleanupError } = await supabase.storage.from('content').remove([...imagePaths]);
+        if (cleanupError) setDeleteError('Kandungan telah dipadam, tetapi sebahagian gambar gagal dibersihkan.');
+      }
+    } catch {
+      setDeleteError('Kandungan tidak dapat dipadam. Semak akses pentadbir dan cuba lagi.');
+    } finally {
+      setDeletingPost(false);
     }
   };
 
@@ -566,6 +606,25 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
         </div>
       )}
 
+      {isAdmin && postToDelete && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="presentation">
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-content-title" className="w-full max-w-md space-y-4 rounded-2xl border border-white/10 bg-[#0B1430] p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <span className="rounded-xl bg-red-400/10 p-2 text-red-300"><Trash2 className="h-5 w-5" /></span>
+              <div>
+                <h2 id="delete-content-title" className="font-bold text-white">Padam kandungan?</h2>
+                <p className="mt-1 text-sm text-white/65">“{postToDelete.title || 'Kandungan tanpa tajuk'}” akan dipadam bersama gambar yang dilampirkan.</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={deletingPost} onClick={() => setPostToDelete(null)} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm text-white/70 disabled:opacity-50">Batal</button>
+              <button type="button" disabled={deletingPost} onClick={() => void deletePost()} className="min-h-10 rounded-lg bg-red-400 px-4 text-sm font-semibold text-[#16070B] disabled:opacity-50">{deletingPost ? 'Memadam…' : 'Padam kandungan'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {deleteError && <p role="alert" className="rounded-xl border border-red-300/20 bg-red-300/5 px-4 py-3 text-sm text-red-200">{deleteError}</p>}
+
       {/* Content states */}
       {loading ? (
         <div className="space-y-5">
@@ -609,17 +668,19 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           {hasMore && <button type="button" onClick={() => fetchPosts(posts.length, true, filter)} disabled={loadingMore} className="text-xs font-semibold text-[#5CF2C0] disabled:opacity-50">{loadingMore ? 'Memuatkan...' : 'Muat lagi'}</button>}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           {visiblePosts.map((post) => (
             <PostCard
               key={post.id}
               post={post}
+              isAdmin={isAdmin}
               onOpenLightbox={(url) => setLightboxUrl(url)}
+              onDelete={(selected) => { setDeleteError(null); setPostToDelete(selected); }}
             />
           ))}
 
           {hasMore && (
-            <div className="flex justify-center pt-2">
+            <div className="col-span-full flex justify-center pt-2">
               <button
                 type="button"
                 onClick={() => fetchPosts(posts.length, true, filter)}
