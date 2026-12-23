@@ -19,8 +19,30 @@ interface PortalContentTabProps {
 
 type AudienceFilter = 'semua' | 'cab' | 'kita';
 type PostKind = 'article' | 'youtube';
+type ArticleBlock =
+  | { id: string; type: 'text'; text: string }
+  | { id: string; type: 'image'; file: File; previewUrl: string };
+type SavedArticleBlock = { type: 'text'; text: string } | { type: 'image'; path: string };
 
 const PAGE_SIZE = 20;
+const ARTICLE_BODY_PREFIX = 'kita-article-v1:';
+
+function getInlineArticleBlocks(body: string | null): SavedArticleBlock[] | null {
+  if (!body?.startsWith(ARTICLE_BODY_PREFIX)) return null;
+  try {
+    const parsed: unknown = JSON.parse(body.slice(ARTICLE_BODY_PREFIX.length));
+    if (!Array.isArray(parsed)) return null;
+    const blocks = parsed.filter((block): block is SavedArticleBlock =>
+      Boolean(block && typeof block === 'object' && (
+        ((block as SavedArticleBlock).type === 'text' && typeof (block as { text?: unknown }).text === 'string') ||
+        ((block as SavedArticleBlock).type === 'image' && typeof (block as { path?: unknown }).path === 'string')
+      ))
+    );
+    return blocks.length === parsed.length ? blocks : null;
+  } catch {
+    return null;
+  }
+}
 
 const SignedImageMedia: React.FC<{
   path: string;
@@ -125,6 +147,8 @@ const PostCard: React.FC<{
 
   const formattedDate = formatKLDate(post.published_at);
   const mediaList: MediaItem[] = Array.isArray(post.media) ? post.media : [];
+  const inlineBlocks = getInlineArticleBlocks(post.body);
+  const standaloneMedia = inlineBlocks ? mediaList.filter((item) => item?.type !== 'image') : mediaList;
 
   return (
     <article className="rounded-[20px] bg-[#0B1430] border border-white/[0.08] p-5 sm:p-7 space-y-4">
@@ -155,7 +179,17 @@ const PostCard: React.FC<{
               expanded ? '' : 'line-clamp-6'
             }`}
           >
-            <SafeTextWithLinks text={post.body} />
+            {inlineBlocks
+              ? inlineBlocks.map((block, index) => block.type === 'text' ? (
+                  <span key={`text-${index}`} className="block whitespace-pre-line">
+                    <SafeTextWithLinks text={block.text} />
+                  </span>
+                ) : (
+                  <span key={`image-${index}`} className="block py-2">
+                    <SignedImageMedia path={block.path} onOpenLightbox={onOpenLightbox} />
+                  </span>
+                ))
+              : <SafeTextWithLinks text={post.body} />}
           </div>
           {(isClamped || expanded) && (
             <button
@@ -169,9 +203,9 @@ const PostCard: React.FC<{
         </div>
       )}
 
-      {mediaList.length > 0 && (
+      {standaloneMedia.length > 0 && (
         <div className="space-y-3 pt-1">
-          {mediaList.map((item, idx) => {
+          {standaloneMedia.map((item, idx) => {
             if (!item || typeof item !== 'object') return null;
 
             if (item.type === 'image' && typeof item.path === 'string' && item.path.trim()) {
@@ -254,7 +288,8 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
   const [postAudience, setPostAudience] = useState<AudienceFilter>(course || (student.has_cab ? 'cab' : 'kita'));
   const [postTitle, setPostTitle] = useState('');
   const [postBody, setPostBody] = useState('');
-  const [articleImages, setArticleImages] = useState<File[]>([]);
+  const [articleBlocks, setArticleBlocks] = useState<ArticleBlock[]>([{ id: crypto.randomUUID(), type: 'text', text: '' }]);
+  const articleImageUrls = useRef(new Set<string>());
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -267,6 +302,11 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
       if (!cancelled && !error) setIsAdmin(isPortalAdminEmail(data.user?.email));
     }).catch(() => {});
     return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => () => {
+    articleImageUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    articleImageUrls.current.clear();
   }, []);
 
   const fetchPosts = useCallback(
@@ -351,12 +391,29 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
     return matchesKind && matchesSearch;
   });
 
+  const createImageBlock = (file: File): ArticleBlock => {
+    const previewUrl = URL.createObjectURL(file);
+    articleImageUrls.current.add(previewUrl);
+    return { id: crypto.randomUUID(), type: 'image', file, previewUrl };
+  };
+
+  const appendArticleImages = (files: File[]) => {
+    const imageBlocks = files.map(createImageBlock);
+    if (!imageBlocks.length) return;
+    setArticleBlocks((current) => {
+      const next = [...current];
+      const last = next[next.length - 1];
+      if (last?.type === 'text' && !last.text.trim()) next.pop();
+      return [...next, ...imageBlocks, { id: crypto.randomUUID(), type: 'text', text: '' }];
+    });
+  };
+
   const publishPost = async (event: React.FormEvent) => {
     event.preventDefault();
     const title = postTitle.trim();
-    const body = postBody.trim();
+    const description = postBody.trim();
     const validVideo = postKind !== 'youtube' || Boolean(extractYouTubeId(youtubeUrl));
-    const invalidImage = articleImages.some((file) => !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024);
+    const invalidImage = articleBlocks.some((block) => block.type === 'image' && (!['image/png', 'image/jpeg', 'image/webp'].includes(block.file.type) || block.file.size > 8 * 1024 * 1024));
     if (!title || !validVideo || invalidImage) {
       setPublishError(!title ? 'Masukkan tajuk kandungan.' : !validVideo ? 'Masukkan pautan video YouTube yang sah.' : 'Gambar mestilah PNG, JPG atau WebP dan tidak melebihi 8 MB setiap satu.');
       return;
@@ -365,7 +422,13 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
     setPublishError(null);
     try {
       const uploadedImages: MediaItem[] = [];
-      for (const file of postKind === 'article' ? articleImages : []) {
+      const savedBlocks: SavedArticleBlock[] = [];
+      for (const block of postKind === 'article' ? articleBlocks : []) {
+        if (block.type === 'text') {
+          savedBlocks.push({ type: 'text', text: block.text });
+          continue;
+        }
+        const file = block.file;
         const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
         const path = `articles/${crypto.randomUUID()}.${extension}`;
         const { error: uploadError } = await supabase.storage
@@ -373,7 +436,13 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
           .upload(path, file, { contentType: file.type, cacheControl: '3600', upsert: false });
         if (uploadError) throw uploadError;
         uploadedImages.push({ type: 'image', path });
+        savedBlocks.push({ type: 'image', path });
       }
+      const body = postKind === 'youtube'
+        ? description || null
+        : uploadedImages.length
+          ? `${ARTICLE_BODY_PREFIX}${JSON.stringify(savedBlocks)}`
+          : articleBlocks.filter((block): block is Extract<ArticleBlock, { type: 'text' }> => block.type === 'text').map((block) => block.text).join('\n').trim() || null;
       const { error } = await supabase.from('content_posts').insert({
         audience: postAudience === 'semua' ? 'all' : postAudience,
         title,
@@ -389,7 +458,9 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
       setPostTitle('');
       setPostBody('');
       setYoutubeUrl('');
-      setArticleImages([]);
+      articleImageUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      articleImageUrls.current.clear();
+      setArticleBlocks([{ id: crypto.randomUUID(), type: 'text', text: '' }]);
       await fetchPosts(0, false, filter);
     } catch {
       setPublishError('Kandungan tidak dapat diterbitkan. Semak akses pentadbir dan cuba lagi.');
@@ -445,8 +516,50 @@ export const PortalContentTab: React.FC<PortalContentTabProps> = ({ student, cou
             {!course && <label className="block space-y-1.5 text-sm text-white/75"><span>Kelas</span><select value={postAudience} onChange={(event) => setPostAudience(event.target.value as AudienceFilter)} className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white"><option value="cab">CAB</option><option value="kita">KITA</option><option value="semua">Semua pelajar</option></select></label>}
             <label className="block space-y-1.5 text-sm text-white/75"><span>Tajuk</span><input value={postTitle} onChange={(event) => setPostTitle(event.target.value)} maxLength={180} required className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white" /></label>
             {postKind === 'youtube' && <label className="block space-y-1.5 text-sm text-white/75"><span>Pautan YouTube</span><input type="url" value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} required placeholder="https://www.youtube.com/watch?v=..." className="min-h-11 w-full rounded-lg border border-white/10 bg-[#060B1E] px-3 text-white placeholder:text-white/30" /></label>}
-            <label className="block space-y-1.5 text-sm text-white/75"><span>{postKind === 'youtube' ? 'Penerangan' : 'Artikel'}</span><textarea value={postBody} onChange={(event) => setPostBody(event.target.value)} rows={postKind === 'youtube' ? 3 : 8} className="w-full rounded-lg border border-white/10 bg-[#060B1E] p-3 text-white" /></label>
-            {postKind === 'article' && <div className="space-y-2 text-sm text-white/75"><label className="block space-y-1.5"><span>Gambar artikel (PNG, JPG atau WebP; maksimum 8 MB setiap satu)</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => { const selected = Array.from(event.target.files || []); setArticleImages((current) => [...current, ...selected.filter((file) => !current.some((item) => item.name === file.name && item.size === file.size))]); event.target.value = ''; }} className="block w-full text-xs text-white/65 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:text-white" /></label>{articleImages.map((file, index) => <div key={`${file.name}-${file.size}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2"><span className="truncate">{file.name}</span><button type="button" onClick={() => setArticleImages((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Buang ${file.name}`} className="shrink-0 rounded p-1 text-white/60 hover:bg-white/10"><X className="h-4 w-4" /></button></div>)}</div>}
+            {postKind === 'youtube' ? (
+              <label className="block space-y-1.5 text-sm text-white/75"><span>Penerangan</span><textarea value={postBody} onChange={(event) => setPostBody(event.target.value)} rows={3} className="w-full rounded-lg border border-white/10 bg-[#060B1E] p-3 text-white" /></label>
+            ) : (
+              <div className="space-y-2 text-sm text-white/75">
+                <p>Tulis teks di setiap ruang. Untuk letak gambar di tengah artikel, klik ruang teks pada kedudukan itu dan tampal gambar dengan Cmd+V atau Ctrl+V.</p>
+                <div className="space-y-3 rounded-lg border border-white/10 bg-[#060B1E] p-3">
+                  {articleBlocks.map((block, index) => block.type === 'text' ? (
+                    <textarea
+                      key={block.id}
+                      value={block.text}
+                      onChange={(event) => setArticleBlocks((current) => current.map((item) => item.id === block.id && item.type === 'text' ? { ...item, text: event.target.value } : item))}
+                      onPaste={(event) => {
+                        const files = Array.from(event.clipboardData.items)
+                          .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+                          .map((item) => item.getAsFile())
+                          .filter((file): file is File => Boolean(file));
+                        if (!files.length) return;
+                        event.preventDefault();
+                        const before = block.text.slice(0, event.currentTarget.selectionStart);
+                        const after = block.text.slice(event.currentTarget.selectionEnd);
+                        const pastedBlocks = files.map(createImageBlock);
+                        setArticleBlocks((current) => [
+                          ...current.slice(0, index),
+                          ...(before ? [{ id: crypto.randomUUID(), type: 'text' as const, text: before }] : []),
+                          ...pastedBlocks,
+                          { id: crypto.randomUUID(), type: 'text' as const, text: after },
+                          ...current.slice(index + 1),
+                        ]);
+                      }}
+                      rows={Math.max(3, Math.min(8, block.text.split('\n').length + 2))}
+                      placeholder="Tulis artikel di sini..."
+                      aria-label={`Perenggan ${index + 1}`}
+                      className="w-full resize-y rounded-lg border border-white/10 bg-[#0B1430] p-3 text-white placeholder:text-white/30"
+                    />
+                  ) : (
+                    <figure key={block.id} className="relative rounded-lg border border-white/10 bg-[#0B1430] p-2">
+                      <img src={block.previewUrl} alt={block.file.name} className="mx-auto max-h-64 rounded object-contain" />
+                      <figcaption className="mt-2 flex items-center justify-between gap-3 text-xs text-white/55"><span className="truncate">{block.file.name}</span><button type="button" onClick={() => { URL.revokeObjectURL(block.previewUrl); articleImageUrls.current.delete(block.previewUrl); setArticleBlocks((current) => current.filter((item) => item.id !== block.id)); }} aria-label={`Buang ${block.file.name}`} className="rounded p-1 text-white/60 hover:bg-white/10"><X className="h-4 w-4" /></button></figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <label className="block space-y-1.5"><span>Atau pilih gambar (PNG, JPG atau WebP; maksimum 8 MB setiap satu)</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => { appendArticleImages(Array.from(event.target.files || [])); event.target.value = ''; }} className="block w-full text-xs text-white/65 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:text-white" /></label>
+              </div>
+            )}
             {publishError && <p role="alert" className="text-sm text-red-300">{publishError}</p>}
             <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowComposer(false)} className="min-h-10 rounded-lg border border-white/10 px-4 text-sm text-white/70">Batal</button><button type="submit" disabled={publishing} className="min-h-10 rounded-lg bg-[#5CF2C0] px-4 text-sm font-semibold text-[#060B1E] disabled:opacity-50">{publishing ? 'Menerbitkan…' : 'Terbitkan'}</button></div>
           </form>
