@@ -450,7 +450,7 @@ export const CONFIG = {
 
   kita: {
     price: 499,
-    dates: "26 & 27 Disember 2026",
+    dates: "23 & 24 Januari 2027",
     link: "https://bitzarventuressdnbhd.bcl.my/form/kita-2026",
     poster: KITA_POSTER_URL,
     label: "LEVEL 2 · TRADER · LIVE ZOOM 2 HARI",
